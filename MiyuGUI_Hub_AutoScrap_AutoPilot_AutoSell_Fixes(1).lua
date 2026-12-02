@@ -40,7 +40,7 @@ end
 local MiyuGUI = {
     placeId = 74507545904779,
     game = "Drill to Earth's Core",
-    version = "1.1.30",
+    version = "1.1.31",
     obsidian = "https://raw.githubusercontent.com/deividcomsono/Obsidian/main/",
 }
 
@@ -8429,9 +8429,6 @@ end
 -- Autofarm scoop = same system as Auto Loot tab (runLootCycle), looped until quiet.
 function S.pickupAllVisibleLoot(opts)
     opts = type(opts) == "table" and opts or {}
-    if Autofarm._dropTransactionBusy or S._scrapDropLock then
-        return 0
-    end
     if S.isBagFull() then
         return 0
     end
@@ -9951,8 +9948,9 @@ end
 
 function S.runLootCycle(opts)
     opts = type(opts) == "table" and opts or {}
-    -- Never let a pickup scan overlap a full-inventory dump/teleport transaction.
-    if Autofarm._scrapShredderDumpBusy or Autofarm._dropTransactionBusy or S._scrapDropLock then
+    -- Auto Scrap's full-sack dump is an exclusive transaction: never run pickups,
+    -- equip passes, or bag interactions until the shredder has finished.
+    if Autofarm.scrapSweep == true and Autofarm._scrapShredderDumpBusy then
         return 0
     end
     if not Services.ToolService then
@@ -18272,15 +18270,9 @@ function S.autofarmDumpBagToShredder()
     end
 
     Autofarm._scrapShredderDumpBusy = true
-    Autofarm._dropTransactionBusy = true
-    S._scrapDropLock = true
-    -- Stop concurrent loot/aura workers before moving the character and holding F.
+    Autofarm._scrapDumpStartedAt = os.clock()
     local dumped = 0
-    local ok, err = pcall(function()
-        local pickupDeadline = os.clock() + 3
-        while Autofarm._scrapPickupBusy and os.clock() < pickupDeadline do
-            task.wait(0.05)
-        end
+    local ok, err = xpcall(function()
         local root = S.getRoot()
         local nearestCF = root and DrillTeleportModule.getNearestShredderCollector(nil, root.Position, 5000)
         local shredder = S.findScrapShredderPart()
@@ -18312,9 +18304,18 @@ function S.autofarmDumpBagToShredder()
         else
             S.notify("Autofarm", "Shredded sack (" .. tostring(dumped) .. ") · resumed", 3)
         end
+    end, debug.traceback)
+    -- A final camera/character recovery protects against the interaction prompt
+    -- changing the camera while the sack is being emptied.
+    pcall(function()
+        local camera = Workspace.CurrentCamera
+        local hum = S.getHumanoid()
+        if camera and (camera.CameraType == Enum.CameraType.Scriptable or not camera.CameraSubject
+            or (camera.CameraSubject and not camera.CameraSubject.Parent)) then
+            camera.CameraType = Enum.CameraType.Custom
+            if hum then camera.CameraSubject = hum end
+        end
     end)
-    S._scrapDropLock = false
-    Autofarm._dropTransactionBusy = false
     Autofarm._scrapShredderDumpBusy = false
     if not ok then
         warn("[MiyuGUI] Shredder dump failed:", err)
@@ -18713,6 +18714,10 @@ function S.runScrapFarmCycle()
     if not Services.ToolService or not Autofarm.enabled then
         return
     end
+    -- Do not let the map collector compete with the hold-F full-inventory dump.
+    if Autofarm._scrapShredderDumpBusy then
+        return
+    end
 
     if S.autofarmInStartupGrace() then
         S.farmLog("grace", "scrap glide only")
@@ -18835,6 +18840,9 @@ end
 
 -- Cruise + loot + sell / drop-in-drill. Built into Enable Autofarm.
 function S.runAutofarmCycle()
+    if Autofarm.scrapSweep == true and Autofarm._scrapShredderDumpBusy then
+        return
+    end
     if Reap and Reap.sell then
         return
     end
@@ -24436,8 +24444,7 @@ function S.setAutoLoot(enabled)
     pcall(S.trySetRayfieldFlag, "terra_auto_equip_bag", true)
 
     State.connections.autoLoot = RunService.Heartbeat:Connect(function()
-        if not Loot.enabled or Loot.busy or Autofarm._dropTransactionBusy or S._scrapDropLock
-            or (tick() - (State.lastLootTick or 0)) < 0.40 then
+        if not Loot.enabled or Loot.busy or (tick() - (State.lastLootTick or 0)) < 0.24 then
             return
         end
         State.lastLootTick = tick()
@@ -27193,7 +27200,7 @@ function S.buildAutofarmTab(Window)
         end,
     })
 
-    -- Auto Loot and Auto Mine Ores remain in Farm; sack collection was removed.
+    -- Auto Loot, Auto Mine Ores and Auto Collect Sacks remain grouped in Farm.
     S.buildCollectorSections(FarmTab)
 end
 
@@ -27244,46 +27251,77 @@ function S.isMinedBarDrop(item)
     if not (AO and AO.owned and AO.collectBars) or not item or not item.Parent then
         return false
     end
-    if not S.isSmeltedBarItem(item) then
+    if B.mined[item] ~= true or not S.isSmeltedBarItem(item) then
         return false
     end
-    -- Smelted bars may spawn at the furnace/outside the mineshaft, far from the ore
-    -- break position. When this option is enabled, collect valid Iron/Gold/Copper bars
-    -- wherever the game places them rather than requiring a mine-local position match.
     return not S.isItemInTruckZone(item)
 end
 
 task.spawn(function()
     while not S._unloading do
-        task.wait(0.60)
+        task.wait(0.25)
         local AO, B = S.AutoOres, S.AO_BARS
         if AO and AO.owned and AO.collectBars then
-            local now = os.clock()
-            local function inspectBar(item)
-                if item and not B.seen[item] and S.isSmeltedBarItem(item) then
-                    B.seen[item] = true
-                    local pos = S.getItemPosition(item)
-                    if pos then
-                        -- Any smelted bar is eligible while Auto Mine's bar collector is on;
-                        -- the old break-radius gate missed bars spawned at the surface furnace.
-                        B.mined[item] = true
-                        B.recent[#B.recent + 1] = { item = item, t = now, pos = pos }
-                    end
-                end
-            end
             local folder = Workspace:FindFirstChild("Items")
             if folder then
+                local now = os.clock()
                 for _, item in ipairs(folder:GetChildren()) do
-                    inspectBar(item)
+                    if not B.seen[item] and S.isSmeltedBarItem(item) then
+                        B.seen[item] = true
+                        local pos = S.getItemPosition(item)
+                        if pos then
+                            if B.breakPos and now - B.breakAt <= (AO.barWindow or 8)
+                                and (pos - B.breakPos).Magnitude <= (AO.barRadius or 40) then
+                                B.mined[item] = true
+                            else
+                                B.recent[#B.recent + 1] = { item = item, t = now, pos = pos }
+                            end
+                        end
+                    end
                 end
-            end
-            -- Some game versions parent furnace outputs outside Workspace.Items.
-            S.forEachWorldLootItem(function(item)
-                inspectBar(item)
-            end)
                 for i = #B.recent, 1, -1 do
                     if now - B.recent[i].t > (AO.barWindow or 24) or not B.recent[i].item.Parent then
                         table.remove(B.recent, i)
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- Collect marked Iron/Gold bars anywhere on the map, not just during a mineshaft visit.
+-- The AO_BARS tracker still rejects natural/pre-existing bars and raw ores.
+task.spawn(function()
+    while not S._unloading do
+        task.wait(0.35)
+        local AO = S.AutoOres
+        if AO and AO.owned and AO.collectBars and AO.autoCollect ~= false
+            and not Autofarm._scrapShredderDumpBusy and not S.isBagFull()
+            and game.PlaceId == MiyuGUI.placeId then
+            local root = S.getRoot()
+            local folder = Workspace:FindFirstChild("Items")
+            if root and folder then
+                local candidates = {}
+                for item in pairs(S.AO_BARS.mined) do
+                    if item and item.Parent and item:IsDescendantOf(folder) and S.isMinedBarDrop(item) then
+                        local pos = S.getItemPosition(item)
+                        if pos then
+                            local dist = (pos - root.Position).Magnitude
+                            if dist <= math.max(tonumber(S.getLootMaxRange()) or 2000, 2000) then
+                                candidates[#candidates + 1] = { item = item, dist = dist }
+                            end
+                        end
+                    else
+                        S.AO_BARS.mined[item] = nil
+                    end
+                end
+                table.sort(candidates, function(a, b) return a.dist < b.dist end)
+                for i = 1, math.min(#candidates, 5) do
+                    if S.isBagFull() or Autofarm._scrapShredderDumpBusy then break end
+                    local item = candidates[i].item
+                    if item and item.Parent then
+                        pcall(S.sackPickupVerified, item)
+                        task.wait(0.06)
                     end
                 end
             end
@@ -27793,7 +27831,7 @@ end
 
 task.spawn(function()
     while not S._unloading do
-        task.wait(1.50)
+        task.wait(1.25)
         local LS = S.LootSel
         if LS.selectedOnly and LS.wantGear and not LS.passBusy and not Autofarm.miningBusy
             and game.PlaceId == MiyuGUI.placeId
@@ -27830,10 +27868,8 @@ end
 -- One sweep: every item inside the range that passes your Auto Loot filters (categories, or the
 -- selected-items list when that mode is on) gets the game's own pickup call. Nobody moves.
 function S.auraCollectPass()
+    if Autofarm.scrapSweep == true and Autofarm._scrapShredderDumpBusy then return 0 end
     local A = S.Aura
-    if Autofarm._dropTransactionBusy or S._scrapDropLock then
-        return 0
-    end
     local root = S.getRoot()
     local itemsFolder = Workspace:FindFirstChild("Items")
     if not root or not itemsFolder then
@@ -27911,10 +27947,9 @@ end
 
 task.spawn(function()
     while not S._unloading do
-        task.wait(0.45)
+        task.wait(0.30)
         local A = S.Aura
-        if A.enabled and not A.busy and not Autofarm._dropTransactionBusy
-            and not S._scrapDropLock and game.PlaceId == MiyuGUI.placeId then
+        if A.enabled and not A.busy and game.PlaceId == MiyuGUI.placeId then
             A.busy = true
             local ok, err = pcall(S.auraCollectPass)
             A.busy = false
@@ -28147,7 +28182,7 @@ function S.buildCollectorSections(CollectorTab)
 
     CollectorTab:CreateParagraph({
         Title = "Auto Mine aura",
-        Content = "While Auto Mine Ores is running, picks up ore, gem and smelted-bar drops around you from where you stand - no teleporting. Aura range is capped at 15 studs.",
+        Content = "While Auto Mine Ores is running, constantly picks up the ore, gem and smelted-bar drops around you from where you stand - no teleporting. You mine from under the ore, so the default is 25 studs.",
     })
     CollectorTab:CreateToggle({
         Name = "Always use the best pickaxe",
@@ -28292,9 +28327,8 @@ function S.buildAutoScrapTab(Window)
         end,
     })
 
-
-
-    ScrapTab:CreateSection("Drop Settings")
+    -- Shared inventory drop controls now live beside Auto Scrap.
+    ScrapTab:CreateSection("Drops")
 
     ScrapTab:CreateSlider({
         Name = "Dump At (items)",
@@ -31987,18 +32021,29 @@ function S.startBringGoblinToLarry()
                     local targetCF = S.findNearestBringTarget("Larry")
                     if root and targetCF and Services.DragService then
                         local candidates = {}
+                        local seenCorpses = {}
                         for _, inst in ipairs(Workspace:GetDescendants()) do
                             if inst:IsA("Model") and inst ~= LocalPlayer.Character
-                                and string.lower(inst.Name):find("goblin", 1, true)
-                                and inst:FindFirstChildOfClass("Humanoid") then
-                                local goblinHumanoid = inst:FindFirstChildOfClass("Humanoid")
-                                -- Larry accepts corpses only. Never drag a living Goblin.
-                                if goblinHumanoid.Health > 0 then
-                                    continue
-                                end
-                                local pos = S.getInstancePosition(inst)
-                                if pos and (pos - root.Position).Magnitude <= 1800 then
-                                    candidates[#candidates + 1] = { model = inst, dist = (pos - root.Position).Magnitude }
+                                and string.lower(inst.Name):find("goblin", 1, true) then
+                                local lowerName = string.lower(inst.Name)
+                                local corpsePart = inst:FindFirstChild("CorpseCollect", true)
+                                    or inst:FindFirstChild("SellSpot", true)
+                                local corpseFlag = inst:GetAttribute("IsCorpse") == true
+                                    or inst:GetAttribute("Corpse") == true
+                                    or inst:GetAttribute("Dead") == true
+                                local hum = inst:FindFirstChildOfClass("Humanoid")
+                                local deadHumanoid = hum and hum.Health <= 0
+                                local corpseNamed = lowerName:find("corpse", 1, true) ~= nil
+                                    or lowerName:find("dead", 1, true) ~= nil
+                                -- A living Goblin NPC is never a valid target. Accept only
+                                -- explicit corpse markers / corpse-named models / dead humanoids.
+                                local isCorpse = corpsePart ~= nil or corpseFlag or corpseNamed or deadHumanoid
+                                if isCorpse and not (hum and hum.Health > 0) and not seenCorpses[inst] then
+                                    seenCorpses[inst] = true
+                                    local pos = S.getInstancePosition(inst)
+                                    if pos and (pos - root.Position).Magnitude <= 1800 then
+                                        candidates[#candidates + 1] = { model = inst, dist = (pos - root.Position).Magnitude }
+                                    end
                                 end
                             end
                         end
@@ -32350,10 +32395,6 @@ function S._ssPickInner(item)
 end
 
 function S.scrapPickItemF(item)
-    if S.isBagFull() or Autofarm._dropTransactionBusy or S._scrapDropLock then
-        return false
-    end
-    Autofarm._scrapPickupBusy = true
     local prevPin, prevY = Autofarm._mineHoldPos, Autofarm._gatePinY
     local camera = Workspace.CurrentCamera
     local oldSubject = camera and camera.CameraSubject
@@ -32362,21 +32403,14 @@ function S.scrapPickItemF(item)
     Autofarm._mineHoldPos, Autofarm._gatePinY = prevPin, prevY
     pcall(function()
         local current = Workspace.CurrentCamera
-        if current then
+        if current and (current.CameraType == Enum.CameraType.Scriptable or current.CameraSubject == item) then
             local char = LocalPlayer.Character
             local hum = char and char:FindFirstChildOfClass("Humanoid")
-            -- Always recover a camera left Scriptable/attached to a dropped item.
-            if current.CameraType == Enum.CameraType.Scriptable or current.CameraSubject == item
-                or current.CameraSubject == nil then
-                current.CameraType = Enum.CameraType.Custom
-                current.CameraSubject = (oldSubject and oldSubject.Parent) and oldSubject or hum
-            end
-            if oldType and oldType ~= Enum.CameraType.Scriptable then
-                current.CameraType = oldType
-            end
+            current.CameraType = Enum.CameraType.Custom
+            current.CameraSubject = (oldSubject and oldSubject.Parent) and oldSubject or hum
+            if oldType and oldType ~= Enum.CameraType.Scriptable then current.CameraType = oldType end
         end
     end)
-    Autofarm._scrapPickupBusy = false
     if not ok then warn("[MiyuGUI][AutoScrap] pickup error:", res); return false end
     return res == true
 end
@@ -32397,7 +32431,7 @@ end
 
 S._ssOrigBagPickup = S.bagPickup
 function S.bagPickup(item, allowMove)
-    if Autofarm._dropTransactionBusy or S._scrapDropLock then
+    if Autofarm.scrapSweep == true and Autofarm._scrapShredderDumpBusy then
         return false
     end
     if Autofarm.scrapSweep == true and S.ScrapPick and S.ScrapPick.enabled ~= false and item then
@@ -32861,175 +32895,132 @@ function S.coreBootAutoload()
     -- Auto Mine Run (miyugui_mine_run) owns the actual farm startup.
 end
 
-function S.buildAutoPilotTab(Window)
-    local ReplicatedStorage = game:GetService("ReplicatedStorage")
-    local CollectionService = game:GetService("CollectionService")
-    local autoPilotEnabled = false
-    local pendingOff = {}
 
-    local function getInteractionInteractRF()
-        local index = ReplicatedStorage:FindFirstChild("Packages") and ReplicatedStorage.Packages:FindFirstChild("_Index")
-        if not index then return nil end
-        for _, pkg in ipairs(index:GetChildren()) do
-            if pkg.Name:match("^sleitnick_knit@") then
-                local knit = pkg:FindFirstChild("knit")
-                local isvc = knit and knit:FindFirstChild("Services") and knit.Services:FindFirstChild("InteractionService")
-                local rf = isvc and isvc:FindFirstChild("RF") and isvc.RF:FindFirstChild("Interact")
-                if rf then return rf end
-            end
+-- ===== Auto Pilot module (user supplied source) =====
+local AutoPilotEnabled = false
+local AutoPilotPendingOff = {}
+local function getAutoPilotInteractRF()
+    local index = ReplicatedStorage:FindFirstChild("Packages") and ReplicatedStorage.Packages:FindFirstChild("_Index")
+    if not index then return nil end
+    for _, pkg in ipairs(index:GetChildren()) do
+        if pkg.Name:match("^sleitnick_knit@") then
+            local knit = pkg:FindFirstChild("knit")
+            local svc = knit and knit:FindFirstChild("Services") and knit.Services:FindFirstChild("InteractionService")
+            local rf = svc and svc:FindFirstChild("RF") and svc.RF:FindFirstChild("Interact")
+            if rf then return rf end
         end
-        return nil
     end
-
-    local function getPlacedAutoPilotModules()
-        local modules, seen = {}, {}
-        local drill = workspace:FindFirstChild("Drill")
-        local cp = drill and drill:FindFirstChild("CraftedPlaceables")
-        local function add(inst)
-            if inst and inst:IsA("Model") and not seen[inst] then
-                seen[inst] = true
-                table.insert(modules, inst)
-            end
+    return nil
+end
+local function getPlacedAutoPilotModules()
+    local modules, seen = {}, {}
+    local drill = Workspace:FindFirstChild("Drill")
+    local cp = drill and drill:FindFirstChild("CraftedPlaceables")
+    local function add(inst)
+        if inst and inst:IsA("Model") and not seen[inst] then
+            seen[inst] = true
+            modules[#modules + 1] = inst
         end
-        if cp then
-            for _, child in ipairs(cp:GetChildren()) do
-                if child:IsA("Model") and (child.Name == "AutoPilotModule"
-                    or child:GetAttribute("ItemDatabaseId") == "AutoPilotModule"
-                    or CollectionService:HasTag(child, "AutoPilotModule")) then
-                    add(child)
-                end
-            end
-        end
-        for _, inst in ipairs(CollectionService:GetTagged("AutoPilotModule")) do
-            if inst:GetAttribute("Placed") == true or (cp and inst.Parent == cp)
-                or (drill and inst:IsDescendantOf(drill)) then
-                add(inst)
-            end
-        end
-        return modules
     end
-
-    local function clearPendingOff(targetModule)
-        local function release(mod, entry)
-            if not entry then return end
-            entry.cancelled = true
-            for _, conn in ipairs(entry.conns or {}) do
-                if conn and conn.Disconnect then pcall(function() conn:Disconnect() end) end
-            end
-            pendingOff[mod] = nil
+    if cp then
+        for _, child in ipairs(cp:GetChildren()) do
+            if child:IsA("Model") and (child.Name == "AutoPilotModule" or child:GetAttribute("ItemDatabaseId") == "AutoPilotModule" or CollectionService:HasTag(child, "AutoPilotModule")) then add(child) end
         end
-        if targetModule then
-            release(targetModule, pendingOff[targetModule])
-            return
-        end
-        for mod, entry in pairs(table.clone(pendingOff)) do release(mod, entry) end
     end
-
-    local function watchBombRecoveryOff(mod, interactRF)
-        clearPendingOff(mod)
-        local entry = { cancelled = false, inFlight = false, conns = {}, turnedOffOnce = false }
-        pendingOff[mod] = entry
-        local function isMachineDisabled()
-            local untilTime = tonumber(mod:GetAttribute("MachineDisabledUntil"))
-            return untilTime ~= nil and workspace:GetServerTimeNow() < untilTime
-        end
-        local function attemptTurnOff()
-            if entry.cancelled or autoPilotEnabled or not mod.Parent then
-                clearPendingOff(mod)
-                return
-            end
-            if isMachineDisabled() then
-                if not entry.timerScheduled then
-                    entry.timerScheduled = true
-                    local untilTime = tonumber(mod:GetAttribute("MachineDisabledUntil")) or workspace:GetServerTimeNow()
-                    task.delay(math.max(0.15, (untilTime - workspace:GetServerTimeNow()) + 0.15), function()
-                        entry.timerScheduled = false
-                        attemptTurnOff()
-                    end)
-                end
-                return
-            end
-            if mod:GetAttribute("AutoPilotEnabled") == true then
-                if entry.inFlight then return end
-                entry.inFlight = true
-                pcall(function() interactRF:InvokeServer(mod) end)
-                entry.inFlight = false
-                entry.turnedOffOnce = true
-                if not entry.cancelled and mod:GetAttribute("AutoPilotEnabled") ~= true and not isMachineDisabled() then
-                    clearPendingOff(mod)
-                end
-            elseif entry.turnedOffOnce then
-                clearPendingOff(mod)
-            elseif not entry.graceScheduled then
-                entry.graceScheduled = true
-                task.delay(1.5, function()
-                    if not entry.cancelled and mod:GetAttribute("AutoPilotEnabled") ~= true and not isMachineDisabled() then
-                        clearPendingOff(mod)
-                    else
-                        entry.graceScheduled = false
-                        attemptTurnOff()
-                    end
+    for _, inst in ipairs(CollectionService:GetTagged("AutoPilotModule")) do
+        if inst:GetAttribute("Placed") == true or (cp and inst.Parent == cp) or (drill and inst:IsDescendantOf(drill)) then add(inst) end
+    end
+    return modules
+end
+local function clearAutoPilotPendingOff(targetModule)
+    local function release(mod, entry)
+        if not entry then return end
+        entry.cancelled = true
+        for _, conn in ipairs(entry.conns or {}) do pcall(function() conn:Disconnect() end) end
+        AutoPilotPendingOff[mod] = nil
+    end
+    if targetModule then release(targetModule, AutoPilotPendingOff[targetModule]); return end
+    for mod, entry in pairs(table.clone(AutoPilotPendingOff)) do release(mod, entry) end
+end
+local function watchAutoPilotBombRecoveryOff(mod, interactRF)
+    clearAutoPilotPendingOff(mod)
+    local entry = { cancelled = false, inFlight = false, conns = {}, turnedOffOnce = false }
+    AutoPilotPendingOff[mod] = entry
+    local function disabledByBomb()
+        local untilTime = tonumber(mod:GetAttribute("MachineDisabledUntil"))
+        return untilTime ~= nil and Workspace:GetServerTimeNow() < untilTime
+    end
+    local function attemptTurnOff()
+        if entry.cancelled or AutoPilotEnabled or not mod.Parent then clearAutoPilotPendingOff(mod); return end
+        if disabledByBomb() then
+            if not entry.timerScheduled then
+                entry.timerScheduled = true
+                local untilTime = tonumber(mod:GetAttribute("MachineDisabledUntil")) or Workspace:GetServerTimeNow()
+                task.delay(math.max(0.15, untilTime - Workspace:GetServerTimeNow() + 0.15), function()
+                    entry.timerScheduled = false; attemptTurnOff()
                 end)
             end
+            return
         end
-        table.insert(entry.conns, mod:GetAttributeChangedSignal("AutoPilotEnabled"):Connect(attemptTurnOff))
-        table.insert(entry.conns, mod:GetAttributeChangedSignal("MachineDisabledUntil"):Connect(attemptTurnOff))
-        table.insert(entry.conns, mod.AncestryChanged:Connect(function(_, parent)
-            if not parent then clearPendingOff(mod) end
-        end))
-        attemptTurnOff()
+        if mod:GetAttribute("AutoPilotEnabled") == true then
+            if entry.inFlight then return end
+            entry.inFlight = true
+            pcall(function() interactRF:InvokeServer(mod) end)
+            entry.inFlight = false
+            entry.turnedOffOnce = true
+            if not entry.cancelled and mod:GetAttribute("AutoPilotEnabled") ~= true and not disabledByBomb() then clearAutoPilotPendingOff(mod) end
+        elseif entry.turnedOffOnce then clearAutoPilotPendingOff(mod)
+        elseif not entry.graceScheduled then
+            entry.graceScheduled = true
+            task.delay(1.5, function()
+                if not entry.cancelled and mod:GetAttribute("AutoPilotEnabled") ~= true and not disabledByBomb() then clearAutoPilotPendingOff(mod)
+                else entry.graceScheduled = false; attemptTurnOff() end
+            end)
+        end
     end
-
-    local function setAutoPilot(enabled)
-        autoPilotEnabled = enabled == true
-        if autoPilotEnabled then clearPendingOff() end
-        local modules = getPlacedAutoPilotModules()
-        local interactRF = getInteractionInteractRF()
-        if #modules == 0 or not interactRF then
-            S.notify("Auto Pilot", #modules == 0 and "No placed Auto Pilot modules found" or "Interaction service unavailable", 4)
-            return false
-        end
-        task.spawn(function()
-            for _, mod in ipairs(modules) do
-                if autoPilotEnabled ~= (enabled == true) then break end
-                local isEnabled = mod:GetAttribute("AutoPilotEnabled") == true
-                local untilTime = tonumber(mod:GetAttribute("MachineDisabledUntil"))
-                local disabledByBomb = untilTime ~= nil and workspace:GetServerTimeNow() < untilTime
-                if not enabled and disabledByBomb then
-                    watchBombRecoveryOff(mod, interactRF)
-                elseif (enabled and not isEnabled) or (not enabled and isEnabled) then
-                    pcall(function() interactRF:InvokeServer(mod) end)
-                    local stillOn = mod:GetAttribute("AutoPilotEnabled") == true
-                    local nowDisabled = tonumber(mod:GetAttribute("MachineDisabledUntil"))
-                    if not enabled and (stillOn or (nowDisabled and workspace:GetServerTimeNow() < nowDisabled)) then
-                        watchBombRecoveryOff(mod, interactRF)
-                    end
-                    if #modules > 1 then task.wait(0.05) end
-                end
+    table.insert(entry.conns, mod:GetAttributeChangedSignal("AutoPilotEnabled"):Connect(attemptTurnOff))
+    table.insert(entry.conns, mod:GetAttributeChangedSignal("MachineDisabledUntil"):Connect(attemptTurnOff))
+    table.insert(entry.conns, mod.AncestryChanged:Connect(function(_, parent) if not parent then clearAutoPilotPendingOff(mod) end end))
+    attemptTurnOff()
+end
+local function setAutoPilot(enabled)
+    AutoPilotEnabled = enabled == true
+    if AutoPilotEnabled then clearAutoPilotPendingOff() end
+    local modules = getPlacedAutoPilotModules()
+    local interactRF = getAutoPilotInteractRF()
+    if #modules == 0 or not interactRF then return false end
+    task.spawn(function()
+        for _, mod in ipairs(modules) do
+            if AutoPilotEnabled ~= (enabled == true) then break end
+            local isEnabled = mod:GetAttribute("AutoPilotEnabled") == true
+            local untilTime = tonumber(mod:GetAttribute("MachineDisabledUntil"))
+            local disabledByBomb = untilTime ~= nil and Workspace:GetServerTimeNow() < untilTime
+            if not enabled and disabledByBomb then watchAutoPilotBombRecoveryOff(mod, interactRF)
+            elseif (enabled and not isEnabled) or (not enabled and isEnabled) then
+                pcall(function() interactRF:InvokeServer(mod) end)
+                local stillOn = mod:GetAttribute("AutoPilotEnabled") == true
+                local nowDisabled = tonumber(mod:GetAttribute("MachineDisabledUntil"))
+                if not enabled and (stillOn or (nowDisabled and Workspace:GetServerTimeNow() < nowDisabled)) then watchAutoPilotBombRecoveryOff(mod, interactRF) end
+                if #modules > 1 then task.wait(0.05) end
             end
-        end)
-        return true
-    end
-
+        end
+    end)
+    return true
+end
+function S.buildAutoPilotTab(Window)
     local tab = Window:CreateTab("Auto Pilot")
-    tab:CreateSection("Auto Pilot")
-    tab:CreateToggle({
-        Name = "Enable Auto Pilot",
-        CurrentValue = false,
-        Flag = "miyugui_auto_pilot",
-        Callback = function(value)
-            if S._configLoading then return end
-            setAutoPilot(value == true)
-        end,
-    })
-    tab:CreateParagraph({
-        Title = "Auto Pilot Modules",
-        Content = "Controls every placed Auto Pilot Module on your Drill. When disabled during a bomb shutdown, it waits for the machine to recover before switching it off.",
-    })
+    tab:CreateSection("Auto Pilot Modules")
+    tab:CreateToggle({ Name = "Enable Auto Pilot on placed modules", CurrentValue = false, Flag = "miyugui_auto_pilot", Callback = function(value)
+        if S._configLoading then return end
+        local ok = setAutoPilot(value == true)
+        if not ok then S.notify("Auto Pilot", "No placed Auto Pilot Module or interaction service found", 4) end
+    end })
+    tab:CreateParagraph({ Title = "Behavior", Content = "Toggles every placed Auto Pilot Module on or off. When disabled during a bomb lockout, it waits for the machine to recover before turning it off." })
 end
 
 
-function S.buildAutoSellTab(Window)
+-- ===== Auto Sell source (user supplied) =====
+do
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
@@ -33411,7 +33402,7 @@ end
 
 task.spawn(function()
     local cooldownUntil = 0
-    while true do
+    while not S._unloading do
         if Config.Enabled and os.clock() >= cooldownUntil then
             local trigger = (Config.TriggerMode == "Always (Has Items)" and hasAnySellItem())
                 or (isPlayerSackFull(LocalPlayer) and hasAnySellItem())
@@ -33424,67 +33415,26 @@ task.spawn(function()
     end
 end)
 
+-- Usage:
+-- Config.Enabled = true
+-- sellNow()
 
-
+function S.buildAutoSellTab(Window)
     local tab = Window:CreateTab("Auto Sell")
     tab:CreateSection("Auto Sell")
-    tab:CreateToggle({
-        Name = "Enable Auto Sell",
-        CurrentValue = false,
-        Flag = "miyugui_auto_sell_enabled",
-        Callback = function(value) Config.Enabled = value == true end,
-    })
-    tab:CreateDropdown({
-        Name = "Sell trigger",
-        Options = { "When Full", "Always (Has Items)" },
-        CurrentOption = { Config.TriggerMode },
-        MultipleOptions = false,
-        Flag = "miyugui_auto_sell_trigger",
-        Callback = function(option)
-            Config.TriggerMode = type(option) == "table" and option[1] or option or "When Full"
-        end,
-    })
-    tab:CreateDropdown({
-        Name = "Sell destination",
-        Options = { "Auto Best", "Post", "Bounty" },
-        CurrentOption = { Config.TargetMode },
-        MultipleOptions = false,
-        Flag = "miyugui_auto_sell_target",
-        Callback = function(option)
-            Config.TargetMode = type(option) == "table" and option[1] or option or "Auto Best"
-        end,
-    })
-    tab:CreateToggle({
-        Name = "Sell all sellable items",
-        CurrentValue = Config.SellAllSellable,
-        Flag = "miyugui_auto_sell_all",
-        Callback = function(value) Config.SellAllSellable = value == true end,
-    })
-    tab:CreateToggle({
-        Name = "Sell Scrap",
-        CurrentValue = Config.Categories.Scrap,
-        Flag = "miyugui_auto_sell_scrap",
-        Callback = function(value) Config.Categories.Scrap = value == true end,
-    })
-    tab:CreateToggle({
-        Name = "Sell Smelted Bars",
-        CurrentValue = Config.Categories.Bar,
-        Flag = "miyugui_auto_sell_bars",
-        Callback = function(value) Config.Categories.Bar = value == true end,
-    })
-    tab:CreateToggle({
-        Name = "Sell Goblin Corpses",
-        CurrentValue = Config.Categories["Corpse (Goblin)"],
-        Flag = "miyugui_auto_sell_goblin_corpses",
-        Callback = function(value) Config.Categories["Corpse (Goblin)"] = value == true end,
-    })
-    tab:CreateParagraph({
-        Title = "Auto Sell",
-        Content = "Uses the supplied sell-quote workflow and selects the best Trading Post or Bounty Camp based on exchange rates. Enable only the item categories you want sold.",
-    })
-
+    tab:CreateToggle({ Name = "Enable Auto Sell", CurrentValue = false, Flag = "miyugui_auto_sell_enabled", Callback = function(v) Config.Enabled = v == true end })
+    tab:CreateDropdown({ Name = "Trigger Mode", Options = { "When Full", "Always (Has Items)" }, CurrentOption = { Config.TriggerMode }, MultipleOptions = false, Flag = "miyugui_auto_sell_trigger", Callback = function(v) Config.TriggerMode = type(v) == "table" and v[1] or v end })
+    tab:CreateDropdown({ Name = "Sell Target", Options = { "Auto Best", "Post", "Bounty" }, CurrentOption = { Config.TargetMode }, MultipleOptions = false, Flag = "miyugui_auto_sell_target", Callback = function(v) Config.TargetMode = type(v) == "table" and v[1] or v end })
+    tab:CreateToggle({ Name = "Return to starting position", CurrentValue = Config.ReturnToPos, Flag = "miyugui_auto_sell_return", Callback = function(v) Config.ReturnToPos = v == true end })
+    tab:CreateToggle({ Name = "Sell all sellable items", CurrentValue = Config.SellAllSellable, Flag = "miyugui_auto_sell_all", Callback = function(v) Config.SellAllSellable = v == true end })
+    tab:CreateSection("Sell Categories")
+    for _, category in ipairs({ "Ore", "Raw Ore", "Bar", "Gem (non-Pristine)", "Pristine Gem", "Scrap", "Corpse", "Corpse (Goblin)", "Corpse (Bounty)", "Fuel", "Armor", "Ammo", "Tool", "Sword", "Pickaxe", "Consumable", "Explosive", "Rifle", "Pistol", "Shotgun", "Launcher", "Relic", "Blueprint", "King Set" }) do
+        tab:CreateToggle({ Name = category, CurrentValue = Config.Categories[category] == true, Flag = "miyugui_auto_sell_cat_" .. category:gsub("[^%w]", "_"), Callback = function(v) Config.Categories[category] = v == true end })
+    end
+    tab:CreateParagraph({ Title = "Auto Sell", Content = "Sells selected inventory categories at the best available Trading Post or Bounty Camp. This source uses the supplied sell-quote and sell-items service calls." })
 end
 
+end
 
 function S.buildUI()
     S._configLoading = true
@@ -34858,6 +34808,7 @@ S.AutoOres.auraRange = math.clamp(tonumber(S.AutoOres.auraRange) or 15, 1, 15)
 S.AO_AURA = S.AO_AURA or { busy = false, fails = setmetatable({}, { __mode = "k" }), lastWipe = 0 }
 
 function S.auraMinePass()
+    if Autofarm.scrapSweep == true and Autofarm._scrapShredderDumpBusy then return 0 end
     local AO, B = S.AutoOres, S.AO_AURA
     if not (AO and AO.owned and AO.auraCollect) then
         return 0
@@ -35132,6 +35083,3 @@ do
         return origToggle(flagName)
     end
 end
-
-
-
