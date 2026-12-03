@@ -13081,21 +13081,19 @@ function S.faceCharacterToward(worldPos)
     root.AssemblyAngularVelocity = Vector3.zero
 end
 
--- Camera aim bookkeeping. Several features can aim the camera at once; the REAL camera state is
--- remembered only by the first one and restored only when the last one is done. (Before, a second
--- caller saved the already-aimed "Scriptable" camera as the original and restored THAT, which left
--- the camera stuck in the sky looking down.)
-S._camAim = S._camAim or { count = 0, orig = nil, lastAt = 0, touched = false }
+-- Shared camera lease manager. Restores the live character camera rather than an old
+-- world-space CFrame, which may point at a previous mid-air position after flight.
+S._camAim = S._camAim or { active = {}, generation = 0, nextId = 0, lastAt = 0, touched = false, origType = nil }
 
 local function camHumanoid()
     local char = LocalPlayer.Character
     return char and char:FindFirstChildOfClass("Humanoid")
 end
 
-local function camReset(cam)
+local function camReset(cam, cameraType)
     pcall(function()
-        cam.CameraType = Enum.CameraType.Custom
         local hum = camHumanoid()
+        cam.CameraType = (cameraType and cameraType ~= Enum.CameraType.Scriptable) and cameraType or Enum.CameraType.Custom
         if hum then
             cam.CameraSubject = hum
         end
@@ -13108,18 +13106,20 @@ function S.aimCameraAtWorld(worldPos, saved)
         return saved
     end
     local A = S._camAim
+    if saved and (not saved.token or saved.generation ~= A.generation
+        or not A.active or not A.active[saved.tokenId]) then
+        saved = nil -- reacquire a fresh lease after a watchdog reset or completed aim
+    end
     if not saved then
-        if A.count <= 0 or not A.orig then
-            local t = cam.CameraType
-            A.orig = {
-                cf = cam.CFrame,
-                cameraType = (t == Enum.CameraType.Scriptable) and Enum.CameraType.Custom or t,
-                subject = cam.CameraSubject or camHumanoid(),
-            }
-            A.count = 0
+        if not A.touched then
+            A.origType = cam.CameraType
+            A.generation = (A.generation or 0) + 1
+            A.active = {}
         end
-        A.count += 1
-        saved = { cf = A.orig.cf, cameraType = A.orig.cameraType, subject = A.orig.subject, token = true }
+        A.nextId = (A.nextId or 0) + 1
+        local tokenId = A.nextId
+        A.active[tokenId] = true
+        saved = { token = true, tokenId = tokenId, generation = A.generation, cameraType = A.origType }
     end
     A.lastAt = os.clock()
     A.touched = true
@@ -13134,54 +13134,44 @@ function S.aimCameraAtWorld(worldPos, saved)
 end
 
 function S.restoreCameraAim(saved)
-    if not saved then
+    if not saved or not saved.token then
         return
     end
-    local cam = Workspace.CurrentCamera
-    if not cam then
-        return
-    end
+    saved.token = false
     local A = S._camAim
-    if saved.token then
-        saved.token = false
-        A.count = math.max(0, A.count - 1)
+    -- Ignore stale tokens invalidated by the watchdog or a newer camera session.
+    if saved.generation ~= A.generation or not A.active or not A.active[saved.tokenId] then
+        return
     end
-    if A.count > 0 then
-        return -- another feature is still aiming; the last one restores the camera
+    A.active[saved.tokenId] = nil
+    for _ in pairs(A.active) do
+        return -- another feature still owns a camera lease
     end
-    pcall(function()
-        local t = saved.cameraType
-        if not t or t == Enum.CameraType.Scriptable then
-            t = Enum.CameraType.Custom
-        end
-        cam.CameraType = t
-        local subject = saved.subject
-        if not subject or not subject.Parent then
-            subject = camHumanoid()
-        end
-        if subject then
-            cam.CameraSubject = subject
-        end
-        if saved.cf then
-            cam.CFrame = saved.cf
-        end
-    end)
+
+    local cam = Workspace.CurrentCamera
+    if cam then
+        camReset(cam, saved.cameraType or A.origType)
+    end
+    A.active = {}
     A.touched = false
-    A.orig = nil
+    A.origType = nil
 end
 
--- Safety net: if the camera was left Scriptable by an aim that never got restored, free it.
+-- Recover only abandoned camera leases. A longer grace period avoids racing prompt
+-- holds and yielding pickup routines; generation invalidation makes late restores harmless.
 task.spawn(function()
     while not S._unloading do
         task.wait(0.5)
         local A = S._camAim
         local cam = Workspace.CurrentCamera
-        if cam and A.touched and os.clock() - A.lastAt > 1.2 then
-            A.count = 0
-            A.orig = nil
+        if cam and A.touched and os.clock() - (A.lastAt or 0) > 5 then
+            A.generation = (A.generation or 0) + 1
+            A.active = {}
             A.touched = false
+            local restoreType = A.origType
+            A.origType = nil
             if cam.CameraType == Enum.CameraType.Scriptable then
-                camReset(cam)
+                camReset(cam, restoreType)
             end
         end
     end
@@ -17922,7 +17912,25 @@ function S.setAutofarmCameraAssist(enabled)
         Autofarm.ownedCamAssist = false
         return
     end
-    return S._v6OrigSetAutofarmCameraAssist(enabled)
+    if type(S._v6OrigSetAutofarmCameraAssist) == "function" then
+        return S._v6OrigSetAutofarmCameraAssist(enabled)
+    end
+    -- This build has no earlier camera-assist implementation. Keep the call safe;
+    -- on disable, recover only an abandoned Scriptable camera owned by no active lease.
+    if enabled ~= true then
+        local aim = S._camAim
+        local cam = Workspace.CurrentCamera
+        if cam and cam.CameraType == Enum.CameraType.Scriptable
+            and (not aim or not aim.active or next(aim.active) == nil) then
+            local hum = S.getHumanoid()
+            if hum then
+                pcall(function()
+                    cam.CameraSubject = hum
+                    cam.CameraType = Enum.CameraType.Custom
+                end)
+            end
+        end
+    end
 end
 
 -- Autofarm loot reach — same Auto Loot method, max practical flat range.
@@ -35504,7 +35512,7 @@ end
 -- and leave the view stuck. Suppress camera aiming only for Auto Scrap pickups.
 S._v1133OrigAimCameraAtWorld = S._v1133OrigAimCameraAtWorld or S.aimCameraAtWorld
 function S.aimCameraAtWorld(worldPos, saved)
-    if Autofarm.scrapSweep == true and Autofarm._scrapCameraPickup == true then
+    if Autofarm.scrapSweep == true and (Autofarm._scrapCameraPickupDepth or 0) > 0 then
         return nil
     end
     return S._v1133OrigAimCameraAtWorld(worldPos, saved)
@@ -35516,16 +35524,19 @@ function S.pickupInGame(item)
     if not scrapPickup then
         return S._v1133OrigPickupInGame(item)
     end
-    Autofarm._scrapCameraPickup = true
+    Autofarm._scrapCameraPickupDepth = (Autofarm._scrapCameraPickupDepth or 0) + 1
     local ok, result = xpcall(function()
         return S._v1133OrigPickupInGame(item)
     end, debug.traceback)
-    Autofarm._scrapCameraPickup = false
-    -- Do not overwrite a camera the player is actively controlling. Only recover
-    -- a Scriptable camera if Auto Scrap's own pickup path left it that way.
+    Autofarm._scrapCameraPickupDepth = math.max(0, (Autofarm._scrapCameraPickupDepth or 1) - 1)
+    -- Do not reset a camera still owned by another camera-aim operation. If no
+    -- camera lease remains, recover Scriptable mode using the current character.
     if ok then
         local cam = Workspace.CurrentCamera
-        if cam and cam.CameraType == Enum.CameraType.Scriptable then
+        local aim = S._camAim
+        local hasAimLease = aim and aim.active and next(aim.active) ~= nil
+        if cam and cam.CameraType == Enum.CameraType.Scriptable and not hasAimLease
+            and (Autofarm._scrapCameraPickupDepth or 0) == 0 then
             local hum = S.getHumanoid()
             if hum then
                 pcall(function()
