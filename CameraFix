@@ -40,7 +40,7 @@ end
 local MiyuGUI = {
     placeId = 74507545904779,
     game = "Drill to Earth's Core",
-    version = "1.1.36",
+    version = "1.1.37",
     obsidian = "https://raw.githubusercontent.com/deividcomsono/Obsidian/main/",
 }
 
@@ -31693,8 +31693,24 @@ function S.pickupInGame(item)
         if not pos or not root then
             break
         end
-        -- Go on top of the item once (no teleport spam if we are already there).
+        -- Auto Scrap: resolve the pickup position against the visible floor first.
+        -- Some scrap pivots can be below the floor; teleporting directly to that pivot
+        -- makes Roblox's follow camera track the character into the unloaded/void area.
         local standPos = pos + Vector3.new(0, math.max(0, (tonumber(P.stand) or 1) + (jitter[attempt] or 0)), 0)
+        if Autofarm.scrapSweep == true then
+            local rayParams = RaycastParams.new()
+            rayParams.FilterType = Enum.RaycastFilterType.Exclude
+            rayParams.FilterDescendantsInstances = { root.Parent, item }
+            pcall(function() rayParams.RespectCanCollide = true end)
+            local floorHit = Workspace:Raycast(pos + Vector3.new(0, 12, 0), Vector3.new(0, -48, 0), rayParams)
+            if floorHit and math.abs(floorHit.Position.Y - pos.Y) <= 12 then
+                standPos = floorHit.Position + Vector3.new(0, math.max(3, tonumber(P.stand) or 3), 0)
+            elseif not floorHit then
+                -- If the floor is not streamed, do not teleport to an unverified
+                -- position. Try the interaction from the current safe position.
+                standPos = root.Position
+            end
+        end
         if (root.Position - standPos).Magnitude > 2 then
             Autofarm._mineHoldPos = standPos
             Autofarm._gatePinY = standPos.Y
