@@ -1138,7 +1138,7 @@ local Money = {
 
 local Reap = {
     aura = false,
-    radius = 16,
+    radius = 60, -- Auto Collect Sack fixed range; no UI slider
     busy = false,
     sell = false,
     sellBusy = false,
@@ -28014,6 +28014,21 @@ function S.buildCollectorSections(CollectorTab)
     CollectorTab:CreateParagraph({
         Title = "Selected pickup",
         Content = "Collects ONLY what you tick: every Void / Phoenix / Kings gear piece (pickaxes, swords, guns, armor), Revive Kits, and ores/gems (Coal, Iron/Copper, Gold, Diamond, Emerald, Ruby, HeartGem). Gear is picked up with the F key; ores/gems go into your bag. While it is on it replaces the category list above.",
+    })
+
+    CollectorTab:CreateSection("Auto Collect Sack")
+    CollectorTab:CreateToggle({
+        Name = "Auto Collect Sack",
+        CurrentValue = Reap.aura == true,
+        Flag = "miyugui_auto_collect_sack",
+        Callback = function(value)
+            S.setReapAura(value == true)
+            S.notify(HUB_NAME, value and "Auto Collect Sack ON (60 studs)" or "Auto Collect Sack OFF", 3)
+        end,
+    })
+    CollectorTab:CreateParagraph({
+        Title = "Auto Collect Sack",
+        Content = "Automatically collects nearby money sacks without teleporting. Fixed collection range: 60 studs.",
     })
 
     CollectorTab:CreateSection("Auto Mine Ores")
