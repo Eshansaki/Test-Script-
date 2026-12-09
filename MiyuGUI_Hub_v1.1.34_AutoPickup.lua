@@ -2801,8 +2801,14 @@ function S.attachMiyuGUIUiAdapter(Window, Library)
                     return element
                 end
 
-                    function api:CreateSection(title)
-                        if nextLeft then
+                    function api:CreateSection(title, side)
+                        if side == "Left" then
+                            box = tab:AddLeftGroupbox(title, "box")
+                            nextLeft = false
+                        elseif side == "Right" then
+                            box = tab:AddRightGroupbox(title, "box")
+                            nextLeft = true
+                        elseif nextLeft then
                             box = tab:AddLeftGroupbox(title, "box")
                         else
                             box = tab:AddRightGroupbox(title, "box")
@@ -33131,6 +33137,10 @@ S.AutoPickup = S.AutoPickup or {
     busy = false,
     cooldown = setmetatable({}, { __mode = "k" }),
     relicDebounce = setmetatable({}, { __mode = "k" }),
+    pickupDistance = 19, areaCircle = false, pickupDelay = 0.5, autoDrop = false,
+    ignorePickupOnDrill = false, fallbackLastLocation = true, pickupShards = false,
+    scanAllLayers = false, scanFlySpeed = 100, autoPickupCorpse = false, ignoreCorpseBounty = false,
+    whitelist = {},
 }
 local AutoPickup = S.AutoPickup
 
@@ -33151,11 +33161,58 @@ end
 local function apIsTouchRelic(item)
     return item and (item:GetAttribute("TouchRelic") == true or tostring(item.Name):lower():find("touch", 1, true) ~= nil)
 end
+local AP_WHITELIST_CATEGORIES = {
+    "Corpse", "Corpse (Goblin)", "Corpse (Bounty)", "Fuel", "Armor", "Ammo", "Tool", "Scrap",
+    "Ore", "Bar", "Gem (non-Pristine)", "Pristine Gem", "Raw Ore", "Sword", "Pickaxe",
+    "Consumable", "Rifle", "Pistol", "Shotgun", "Launcher", "Relic", "Blueprint", "King Set", "Explosive",
+}
+local function apCategory(item)
+    local n = tostring(item.Name or ""):lower()
+    local attrs = item:GetAttributes()
+    if n:find("corpse",1,true) or attrs.IsCorpse == true then
+        if n:find("goblin",1,true) then return "Corpse (Goblin)" end
+        if n:find("bounty",1,true) then return "Corpse (Bounty)" end
+        return "Corpse"
+    end
+    if n:find("fuel",1,true) or n:find("coal",1,true) or n:find("gascan",1,true) then return "Fuel" end
+    if n:find("armor",1,true) or n:find("helmet",1,true) then return "Armor" end
+    if n:find("ammo",1,true) or n:find("bullet",1,true) then return "Ammo" end
+    if n:find("scrap",1,true) then return "Scrap" end
+    if n:find("blueprint",1,true) then return "Blueprint" end
+    if n:find("king",1,true) and (n:find("set",1,true) or n:find("armor",1,true)) then return "King Set" end
+    if n:find("relic",1,true) then return "Relic" end
+    if n:find("explosive",1,true) or n:find("dynamite",1,true) then return "Explosive" end
+    if n:find("pickaxe",1,true) then return "Pickaxe" end
+    if n:find("sword",1,true) then return "Sword" end
+    if n:find("rifle",1,true) then return "Rifle" end
+    if n:find("pistol",1,true) then return "Pistol" end
+    if n:find("shotgun",1,true) then return "Shotgun" end
+    if n:find("launcher",1,true) then return "Launcher" end
+    if n:find("ore",1,true) then return n:find("raw",1,true) and "Raw Ore" or "Ore" end
+    if n:find("bar",1,true) then return "Bar" end
+    if n:find("gem",1,true) or n:find("diamond",1,true) or n:find("emerald",1,true) or n:find("ruby",1,true) then
+        return (attrs.Pristine == true or n:find("pristine",1,true)) and "Pristine Gem" or "Gem (non-Pristine)"
+    end
+    if n:find("tool",1,true) then return "Tool" end
+    if n:find("consum",1,true) or n:find("medkit",1,true) or n:find("bandage",1,true) then return "Consumable" end
+    return nil
+end
+local function apPassesWhitelist(item)
+    local any = false
+    for _, category in ipairs(AP_WHITELIST_CATEGORIES) do
+        if AutoPickup.whitelist[category] == true then any = true; break end
+    end
+    if not any then return true end
+    local category = apCategory(item)
+    return category ~= nil and AutoPickup.whitelist[category] == true
+end
+
 local function apEligible(item, relic)
     if not item or not item.Parent or not item:IsDescendantOf(Workspace) then return false end
     local untilAt = AutoPickup.cooldown[item]
     if untilAt and os.clock() < untilAt then return false end
     if item:GetAttribute("Welded") == true or item:FindFirstChild("DragServiceWeld", true) then return false end
+    if not apPassesWhitelist(item) then return false end
     if item:GetAttribute("DeathChest") == true or item:GetAttribute("AdventureQuestProtected") == true
         or item:GetAttribute("CraftedPlaceable") == true or item.Name == "SoulOrb" then return false end
     if not relic and item:GetAttribute("TouchCollectible") == true then return false end
@@ -33333,33 +33390,41 @@ end
 
 function S.buildAutoPickupTab(Window)
     local tab = Window:CreateTab("Auto Pickup")
-    tab:CreateSection("Pickup")
-    tab:CreateToggle({Name="Auto Collect Items", CurrentValue=AutoPickup.enabled, Flag="miyugui_auto_pickup_items", Callback=function(value)
-        S.setAutoPickupEnabled(value)
-    end})
-    tab:CreateToggle({Name="Auto Pickup Relics", CurrentValue=AutoPickup.relics, Flag="miyugui_auto_pickup_relics", Callback=function(value)
-        AutoPickup.relics = value == true
-    end})
-    tab:CreateToggle({Name="Auto Pickup Distant Items", CurrentValue=AutoPickup.distant, Flag="miyugui_auto_pickup_distant", Callback=function(value)
-        AutoPickup.distant = value == true
-    end})
-    tab:CreateDropdown({Name="Distant Pickup Mode", Options={"Teleport", "Bring"}, CurrentOption={AutoPickup.distantMode}, Flag="miyugui_auto_pickup_mode", Callback=function(value)
-        if type(value) == "table" then value = value[1] end
-        AutoPickup.distantMode = value == "Bring" and "Bring" or "Teleport"
-    end})
-    tab:CreateDropdown({Name="Pickup Priority", Options={"Farthest", "Nearest"}, CurrentOption={AutoPickup.priority}, Flag="miyugui_auto_pickup_priority", Callback=function(value)
-        if type(value) == "table" then value = value[1] end
-        AutoPickup.priority = value == "Nearest" and "Nearest" or "Farthest"
-    end})
-    tab:CreateToggle({Name="Return to Original Position", CurrentValue=AutoPickup.returnToPos, Flag="miyugui_auto_pickup_return", Callback=function(value)
-        AutoPickup.returnToPos = value == true
-    end})
-    tab:CreateToggle({Name="Ignore Items in Void", CurrentValue=AutoPickup.ignoreVoid, Flag="miyugui_auto_pickup_void", Callback=function(value)
-        AutoPickup.ignoreVoid = value == true
-    end})
-    tab:CreateParagraph({Title="Behavior", Content="Collects nearby items and Relics. Distant pickup is optional, processes up to 15 targets per trip, and uses a cooldown after failed pickups. Touch Relics/Shards use touch claiming when supported. Existing farm, chest, selling, and manual-drag activity pauses this collector."})
-end
 
+    -- Left column: primary pickup controls, matching the scrolled Pickup page in the reference.
+    tab:CreateSection("Pickup & Drop")
+    tab:CreateParagraph({Title="Status", Content="Idle"})
+    tab:CreateToggle({Name="Auto Pickup", CurrentValue=AutoPickup.enabled, Flag="miyugui_auto_pickup_items", Callback=function(v) S.setAutoPickupEnabled(v) end})
+    tab:CreateSlider({Name="Pickup Distance", Range={1,19}, Increment=1, CurrentValue=AutoPickup.pickupDistance, Flag="miyugui_auto_pickup_distance", Callback=function(v) AutoPickup.pickupDistance=v end})
+    tab:CreateToggle({Name="Area Circle", CurrentValue=AutoPickup.areaCircle, Flag="miyugui_auto_pickup_area_circle", Callback=function(v) AutoPickup.areaCircle=v end})
+    tab:CreateSlider({Name="Pickup Delay", Range={0.1,1}, Increment=0.1, CurrentValue=AutoPickup.pickupDelay, Flag="miyugui_auto_pickup_delay", Callback=function(v) AutoPickup.pickupDelay=v end})
+    tab:CreateDropdown({Name="Pickup Priority", Options={"Farthest", "Nearest"}, CurrentOption={AutoPickup.priority}, Flag="miyugui_auto_pickup_priority", Callback=function(v) if type(v)=="table" then v=v[1] end AutoPickup.priority=v=="Nearest" and "Nearest" or "Farthest" end})
+    tab:CreateToggle({Name="Auto Drop", CurrentValue=AutoPickup.autoDrop, Flag="miyugui_auto_pickup_auto_drop", Callback=function(v) AutoPickup.autoDrop=v end})
+    tab:CreateToggle({Name="Ignore Pickup on Drill", CurrentValue=AutoPickup.ignorePickupOnDrill, Flag="miyugui_auto_pickup_ignore_drill", Callback=function(v) AutoPickup.ignorePickupOnDrill=v end})
+    tab:CreateButton({Name="Drop All Sack Items", Callback=function() if S.dropInventoryRemote then pcall(S.dropInventoryRemote) end end})
+
+    tab:CreateSection("Whitelist")
+    for _, category in ipairs(AP_WHITELIST_CATEGORIES) do
+        local flag = "miyugui_auto_pickup_whitelist_" .. category:lower():gsub("[^%w]+", "_")
+        tab:CreateToggle({Name=category, CurrentValue=AutoPickup.whitelist[category] == true, Flag=flag, Callback=function(v) AutoPickup.whitelist[category]=v==true; if category=="Relic" then AutoPickup.relics=v==true end end})
+    end
+    tab:CreateButton({Name="Enable All", Callback=function() for _, category in ipairs(AP_WHITELIST_CATEGORIES) do AutoPickup.whitelist[category]=true end end})
+    tab:CreateButton({Name="Disable All", Callback=function() for _, category in ipairs(AP_WHITELIST_CATEGORIES) do AutoPickup.whitelist[category]=false end end})
+
+    tab:CreateSection("Teleport & Shard/Crystal")
+    tab:CreateDropdown({Name="Pickup Type", Options={"Teleport", "Shard/Crystal"}, CurrentOption={"Teleport"}, Flag="miyugui_auto_pickup_teleport_shard_mode", Callback=function(v) AutoPickup.shardPickupMode = (type(v)=="table" and v[1] or v) end})
+    tab:CreateToggle({Name="Pickup Distant Items", CurrentValue=AutoPickup.distant, Flag="miyugui_auto_pickup_distant", Callback=function(v) AutoPickup.distant=v end})
+    tab:CreateDropdown({Name="Distant Items Mode", Options={"Teleport", "Bring"}, CurrentOption={AutoPickup.distantMode}, Flag="miyugui_auto_pickup_mode", Callback=function(v) if type(v)=="table" then v=v[1] end AutoPickup.distantMode=v=="Bring" and "Bring" or "Teleport" end})
+    tab:CreateToggle({Name="Fallback to Last Location", CurrentValue=AutoPickup.fallbackLastLocation, Flag="miyugui_auto_pickup_fallback", Callback=function(v) AutoPickup.fallbackLastLocation=v end})
+    tab:CreateToggle({Name="Ignore Item in Void", CurrentValue=AutoPickup.ignoreVoid, Flag="miyugui_auto_pickup_void", Callback=function(v) AutoPickup.ignoreVoid=v end})
+    tab:CreateToggle({Name="Auto Pickup Shard/Crystal", CurrentValue=AutoPickup.pickupShards, Flag="miyugui_auto_pickup_shards", Callback=function(v) AutoPickup.pickupShards=v end})
+    tab:CreateToggle({Name="Scan All Layers (Sweep)", CurrentValue=AutoPickup.scanAllLayers, Flag="miyugui_auto_pickup_scan_layers", Callback=function(v) AutoPickup.scanAllLayers=v end})
+    tab:CreateSlider({Name="Scan Fly Speed", Range={1,1000}, Increment=1, CurrentValue=AutoPickup.scanFlySpeed, Flag="miyugui_auto_pickup_scan_speed", Callback=function(v) AutoPickup.scanFlySpeed=v end})
+
+    tab:CreateSection("Corpse Looting", "Left")
+    tab:CreateToggle({Name="Auto Pickup Corpse", CurrentValue=AutoPickup.autoPickupCorpse, Flag="miyugui_auto_pickup_corpse", Callback=function(v) AutoPickup.autoPickupCorpse=v end})
+    tab:CreateToggle({Name="Ignore Corpse Bounty", CurrentValue=AutoPickup.ignoreCorpseBounty, Flag="miyugui_auto_pickup_ignore_bounty", Callback=function(v) AutoPickup.ignoreCorpseBounty=v end})
+end
 -- One lightweight scheduler; the cycle itself is bounded and never starts concurrently.
 task.spawn(function()
     while not S._unloading do
