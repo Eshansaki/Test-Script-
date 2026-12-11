@@ -31019,15 +31019,56 @@ function S.invFrame()
     return ig and ig:FindFirstChild("Inventory")
 end
 
--- Read the HUD's occupied-slot counter without scanning every item tile.
+-- Read the dedicated HUD capacity node without scanning inventory item tiles.
 function S.invCapacityCounts()
     local inv = S.invFrame()
-    local lbl = inv and inv:FindFirstChild("Label")
-    if not (lbl and lbl:IsA("TextLabel")) then
+    local stats = inv and inv:FindFirstChild("Stats")
+    local capacity = stats and stats:FindFirstChild("Capacity")
+    if not capacity then
         return nil, nil
     end
-    local cur, mx = tostring(lbl.Text or ""):match("(%d+)%s*/%s*(%d+)")
-    return tonumber(cur), tonumber(mx)
+
+    local raw
+    if capacity:IsA("TextLabel") or capacity:IsA("TextButton") then
+        raw = capacity.Text
+    elseif capacity:IsA("StringValue") or capacity:IsA("IntValue") or capacity:IsA("NumberValue") then
+        raw = capacity.Value
+    else
+        local textObject = capacity:FindFirstChildWhichIsA("TextLabel", true)
+            or capacity:FindFirstChildWhichIsA("TextButton", true)
+        if textObject then
+            raw = textObject.Text
+        elseif capacity:IsA("GuiObject") then
+            raw = capacity:GetAttribute("Capacity") or capacity:GetAttribute("Value")
+        end
+    end
+
+    local cur, mx = tostring(raw or ""):match("(%d+)%s*/%s*(%d+)")
+    if cur and mx then
+        return tonumber(cur), tonumber(mx)
+    end
+
+    -- Also support a numeric current-capacity value paired with a Max attribute/value.
+    local current = tonumber(raw)
+    local maximum = tonumber(
+        capacity:GetAttribute("Max")
+        or capacity:GetAttribute("Maximum")
+        or capacity:GetAttribute("MaxCapacity")
+    )
+    if not maximum then
+        local maxObject = stats and (stats:FindFirstChild("MaxCapacity") or stats:FindFirstChild("Max"))
+        if maxObject then
+            if maxObject:IsA("StringValue") or maxObject:IsA("IntValue") or maxObject:IsA("NumberValue") then
+                maximum = tonumber(maxObject.Value)
+            elseif maxObject:IsA("TextLabel") or maxObject:IsA("TextButton") then
+                maximum = tonumber(maxObject.Text)
+            end
+        end
+    end
+    if current and maximum then
+        return current, maximum
+    end
+    return nil, nil
 end
 
 function S.invIsOpen()
@@ -31122,11 +31163,7 @@ function S.invStats()
     if not inv then
         return nil, nil, 0
     end
-    local cur, mx
-    local lbl = inv:FindFirstChild("Label")
-    if lbl and lbl:IsA("TextLabel") then
-        cur, mx = lbl.Text:match("(%d+)%s*/%s*(%d+)")
-    end
+    local cur, mx = S.invCapacityCounts()
     local sell = 0
     for _, it in ipairs(S.invItems()) do
         if not it.keep then
