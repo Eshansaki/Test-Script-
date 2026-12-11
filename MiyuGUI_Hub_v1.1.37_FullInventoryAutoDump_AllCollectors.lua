@@ -31019,6 +31019,17 @@ function S.invFrame()
     return ig and ig:FindFirstChild("Inventory")
 end
 
+-- Read the HUD's occupied-slot counter without scanning every item tile.
+function S.invCapacityCounts()
+    local inv = S.invFrame()
+    local lbl = inv and inv:FindFirstChild("Label")
+    if not (lbl and lbl:IsA("TextLabel")) then
+        return nil, nil
+    end
+    local cur, mx = tostring(lbl.Text or ""):match("(%d+)%s*/%s*(%d+)")
+    return tonumber(cur), tonumber(mx)
+end
+
 function S.invIsOpen()
     local inv = S.invFrame()
     if not inv or not inv:IsA("GuiObject") then
@@ -31123,6 +31134,13 @@ function S.invStats()
         end
     end
     return tonumber(cur), tonumber(mx), sell
+end
+
+-- Prefer the live Backpack inventory counter whenever the requested HUD path exists.
+-- The first two values are the UI's occupied slots and total capacity (e.g. 4 / 15).
+function S.hasInventoryCapacityUI()
+    local cur, mx = S.invCapacityCounts()
+    return typeof(cur) == "number" and typeof(mx) == "number" and mx > 0
 end
 
 -- Cảnh báo (giãn cách 8s) để biết bước nào của thả đồ bị hỏng.
@@ -31338,7 +31356,7 @@ end
 
 S._scOrigBagDrop = S.bagDrop
 function S.bagDrop(...)
-    if S.isSackless() then
+    if S.hasInventoryCapacityUI() or S.isSackless() then
         return S.invDropNext()
     end
     return S._scOrigBagDrop(...)
@@ -31346,7 +31364,10 @@ end
 
 S._scOrigGetBagFill = S.getBagFillCount
 function S.getBagFillCount(...)
-    if S.isSackless() then
+    if S.hasInventoryCapacityUI() then
+        local _, _, sell = S.invStats()
+        return sell or 0
+    elseif S.isSackless() then
         local _, _, sell = S.invStats()
         return sell or 0
     end
@@ -31355,9 +31376,10 @@ end
 
 S._scOrigGetBagCapacity = S.getBagCapacity
 function S.getBagCapacity(...)
-    if S.isSackless() then
+    if S.hasInventoryCapacityUI() or S.isSackless() then
         local cur, mx, sell = S.invStats()
         if mx then
+            -- Capacity available to collectible items; equipped/kept slots remain occupied.
             return math.max(1, mx - math.max(0, (cur or 0) - (sell or 0)))
         end
         return 10
@@ -31367,7 +31389,10 @@ end
 
 S._scOrigIsBagFull = S.isBagFull
 function S.isBagFull(...)
-    if S.isSackless() then
+    if S.hasInventoryCapacityUI() then
+        local cur, mx = S.invCapacityCounts()
+        return cur ~= nil and mx ~= nil and cur >= mx
+    elseif S.isSackless() then
         if S._sacklessFullUntil and os.clock() < S._sacklessFullUntil then
             return true
         end
