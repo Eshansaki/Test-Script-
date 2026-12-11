@@ -18292,19 +18292,7 @@ function S.autofarmDumpBagToShredder()
     end, debug.traceback)
     -- A final camera/character recovery protects against the interaction prompt
     -- changing the camera while the sack is being emptied.
-    -- Keep legacy recovery for other shredder modes; Auto Scrap itself leaves
-    -- camera ownership entirely to Roblox's default camera controller.
-    if Autofarm.scrapSweep ~= true then
-        pcall(function()
-            local camera = Workspace.CurrentCamera
-            local hum = S.getHumanoid()
-            if camera and (camera.CameraType == Enum.CameraType.Scriptable or not camera.CameraSubject
-                or (camera.CameraSubject and not camera.CameraSubject.Parent)) then
-                camera.CameraType = Enum.CameraType.Custom
-                if hum then camera.CameraSubject = hum end
-            end
-        end)
-    end
+    -- Auto Scrap leaves CameraType and CameraSubject to Roblox's default camera controller.
     Autofarm._scrapShredderDumpBusy = false
     if not ok then
         warn("[MiyuGUI] Shredder dump failed:", err)
@@ -31023,6 +31011,58 @@ function S.invFrame()
     return ig and ig:FindFirstChild("Inventory")
 end
 
+-- Read the dedicated HUD capacity node without scanning inventory item tiles.
+function S.invCapacityCounts()
+    local inv = S.invFrame()
+    local stats = inv and inv:FindFirstChild("Stats")
+    local capacity = stats and stats:FindFirstChild("Capacity")
+    if not capacity then
+        return nil, nil
+    end
+
+    local raw
+    if capacity:IsA("TextLabel") or capacity:IsA("TextButton") then
+        raw = capacity.Text
+    elseif capacity:IsA("StringValue") or capacity:IsA("IntValue") or capacity:IsA("NumberValue") then
+        raw = capacity.Value
+    else
+        local textObject = capacity:FindFirstChildWhichIsA("TextLabel", true)
+            or capacity:FindFirstChildWhichIsA("TextButton", true)
+        if textObject then
+            raw = textObject.Text
+        elseif capacity:IsA("GuiObject") then
+            raw = capacity:GetAttribute("Capacity") or capacity:GetAttribute("Value")
+        end
+    end
+
+    local cur, mx = tostring(raw or ""):match("(%d+)%s*/%s*(%d+)")
+    if cur and mx then
+        return tonumber(cur), tonumber(mx)
+    end
+
+    -- Also support a numeric current-capacity value paired with a Max attribute/value.
+    local current = tonumber(raw)
+    local maximum = tonumber(
+        capacity:GetAttribute("Max")
+        or capacity:GetAttribute("Maximum")
+        or capacity:GetAttribute("MaxCapacity")
+    )
+    if not maximum then
+        local maxObject = stats and (stats:FindFirstChild("MaxCapacity") or stats:FindFirstChild("Max"))
+        if maxObject then
+            if maxObject:IsA("StringValue") or maxObject:IsA("IntValue") or maxObject:IsA("NumberValue") then
+                maximum = tonumber(maxObject.Value)
+            elseif maxObject:IsA("TextLabel") or maxObject:IsA("TextButton") then
+                maximum = tonumber(maxObject.Text)
+            end
+        end
+    end
+    if current and maximum then
+        return current, maximum
+    end
+    return nil, nil
+end
+
 function S.invIsOpen()
     local inv = S.invFrame()
     if not inv or not inv:IsA("GuiObject") then
@@ -31115,11 +31155,7 @@ function S.invStats()
     if not inv then
         return nil, nil, 0
     end
-    local cur, mx
-    local lbl = inv:FindFirstChild("Label")
-    if lbl and lbl:IsA("TextLabel") then
-        cur, mx = lbl.Text:match("(%d+)%s*/%s*(%d+)")
-    end
+    local cur, mx = S.invCapacityCounts()
     local sell = 0
     for _, it in ipairs(S.invItems()) do
         if not it.keep then
@@ -31127,6 +31163,13 @@ function S.invStats()
         end
     end
     return tonumber(cur), tonumber(mx), sell
+end
+
+-- Prefer the live Backpack inventory counter whenever the requested HUD path exists.
+-- The first two values are the UI's occupied slots and total capacity (e.g. 4 / 15).
+function S.hasInventoryCapacityUI()
+    local cur, mx = S.invCapacityCounts()
+    return typeof(cur) == "number" and typeof(mx) == "number" and mx > 0
 end
 
 -- Cảnh báo (giãn cách 8s) để biết bước nào của thả đồ bị hỏng.
@@ -31342,7 +31385,7 @@ end
 
 S._scOrigBagDrop = S.bagDrop
 function S.bagDrop(...)
-    if S.isSackless() then
+    if S.hasInventoryCapacityUI() or S.isSackless() then
         return S.invDropNext()
     end
     return S._scOrigBagDrop(...)
@@ -31350,7 +31393,10 @@ end
 
 S._scOrigGetBagFill = S.getBagFillCount
 function S.getBagFillCount(...)
-    if S.isSackless() then
+    if S.hasInventoryCapacityUI() then
+        local _, _, sell = S.invStats()
+        return sell or 0
+    elseif S.isSackless() then
         local _, _, sell = S.invStats()
         return sell or 0
     end
@@ -31359,9 +31405,10 @@ end
 
 S._scOrigGetBagCapacity = S.getBagCapacity
 function S.getBagCapacity(...)
-    if S.isSackless() then
+    if S.hasInventoryCapacityUI() or S.isSackless() then
         local cur, mx, sell = S.invStats()
         if mx then
+            -- Capacity available to collectible items; equipped/kept slots remain occupied.
             return math.max(1, mx - math.max(0, (cur or 0) - (sell or 0)))
         end
         return 10
@@ -31371,7 +31418,10 @@ end
 
 S._scOrigIsBagFull = S.isBagFull
 function S.isBagFull(...)
-    if S.isSackless() then
+    if S.hasInventoryCapacityUI() then
+        local cur, mx = S.invCapacityCounts()
+        return cur ~= nil and mx ~= nil and cur >= mx
+    elseif S.isSackless() then
         if S._sacklessFullUntil and os.clock() < S._sacklessFullUntil then
             return true
         end
@@ -34781,19 +34831,7 @@ function S.autofarmDumpBagToShredder()
         end
     end, debug.traceback)
 
-    -- Keep legacy recovery for other shredder modes; Auto Scrap itself leaves
-    -- camera ownership entirely to Roblox's default camera controller.
-    if Autofarm.scrapSweep ~= true then
-        pcall(function()
-            local camera = Workspace.CurrentCamera
-            local hum = S.getHumanoid()
-            if camera and (camera.CameraType == Enum.CameraType.Scriptable or not camera.CameraSubject
-                or (camera.CameraSubject and not camera.CameraSubject.Parent)) then
-                camera.CameraType = Enum.CameraType.Custom
-                if hum then camera.CameraSubject = hum end
-            end
-        end)
-    end
+    -- Auto Scrap leaves CameraType and CameraSubject to Roblox's default camera controller.
     Autofarm._scrapShredderDumpBusy = false
     if not ok then
         warn("[MiyuGUI] Shredder dump failed:", err)
@@ -35055,8 +35093,7 @@ function S.pickupInGame(item)
         return S._v1133OrigPickupInGame(item)
     end, debug.traceback)
     Autofarm._scrapCameraPickup = false
-    -- Do not force CameraType or CameraSubject here; Roblox's default camera
-    -- controller remains in charge throughout Auto Scrap pickup.
+    -- Leave CameraType and CameraSubject untouched; Roblox's default camera controller stays in charge.
     if ok then
         return result
     end
