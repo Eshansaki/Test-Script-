@@ -40,7 +40,7 @@ end
 local MiyuGUI = {
     placeId = 74507545904779,
     game = "Drill to Earth's Core",
-    version = "1.1.51",
+    version = "1.1.40",
     obsidian = "https://raw.githubusercontent.com/deividcomsono/Obsidian/main/",
 }
 
@@ -36424,13 +36424,11 @@ do
         moved = setmetatable({}, { __mode = "k" }),
     }
 
-    -- Iron and Gold are intentionally excluded from the Hotbar -> Carry Inventory
-    -- mover. They must be collected through the same confirmed post-break pickup
-    -- path as Gems (vacuumOreDropsVerified -> sackPickupVerified). The mover remains
-    -- available for Coal / Void Coal only.
     local wanted = {
         coal = true,
         voidcoal = true,
+        ironore = true,
+        goldore = true,
     }
 
     local function resourceKey(tool)
