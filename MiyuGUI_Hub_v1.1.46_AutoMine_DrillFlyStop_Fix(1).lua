@@ -16376,7 +16376,9 @@ end
 -- Mine selected ores standing UNDER the rock (not cruise Y).
 function S.autofarmUnderMinePass(opts)
     opts = type(opts) == "table" and opts or {}
-    if S._v1137CapacityDumpBusy == true or S._autoMineMoveDropBusy == true then
+    -- The Drill unload transaction owns the character until it finishes.
+    if S._v1137CapacityDumpBusy == true or S._autoMineMoveDropBusy == true
+        or (type(S.isAutoMineDrillUnloadActive) == "function" and S.isAutoMineDrillUnloadActive()) then
         return 0
     end
     if not (Autofarm.oreUnderEnabled or S.isScrapGoldPhase()) then
@@ -17638,12 +17640,20 @@ end
 
 function S.ensureAutofarmAntiFall(on)
     S.disconnectAll("autofarmAntiFall")
+    -- Anti-fall continuously writes the root CFrame. It must stay detached
+    -- during the Drill trip, otherwise it can pull the player away from the Drill.
+    if type(S.isAutoMineDrillUnloadActive) == "function" and S.isAutoMineDrillUnloadActive() then
+        return
+    end
     if not on then
         Autofarm._gatePinY = nil
         return
     end
 
     State.connections.autofarmAntiFall = RunService.Heartbeat:Connect(function()
+        if type(S.isAutoMineDrillUnloadActive) == "function" and S.isAutoMineDrillUnloadActive() then
+            return
+        end
         if not Autofarm.enabled or Autofarm._shardPause then
             return
         end
@@ -17703,8 +17713,12 @@ function S.ensureAutofarmAntiFall(on)
 end
 
 function S.lockAutofarmHover(enabled)
-    Autofarm.hoverLocked = enabled == true
     S.disconnectAll("autofarmHover")
+    if type(S.isAutoMineDrillUnloadActive) == "function" and S.isAutoMineDrillUnloadActive() then
+        Autofarm.hoverLocked = false
+        return
+    end
+    Autofarm.hoverLocked = enabled == true
 
     -- While autofarm runs, NEVER release PlatformStand / anti-fall (void at flyY -15).
     if Autofarm.enabled then
@@ -17727,6 +17741,9 @@ function S.lockAutofarmHover(enabled)
     -- Hold height WITHOUT Anchored — anchored HRP makes the server think you vanished.
     S.setAutofarmPlatformStand(true)
     State.connections.autofarmHover = RunService.Heartbeat:Connect(function()
+        if type(S.isAutoMineDrillUnloadActive) == "function" and S.isAutoMineDrillUnloadActive() then
+            return
+        end
         if not Autofarm.enabled or not Autofarm.hoverLocked or Autofarm._shardPause then
             return
         end
@@ -19471,6 +19488,11 @@ function S.setAutofarm(enabled, opts)
     end)
 
     State.connections.autofarm = RunService.Heartbeat:Connect(function()
+        -- Do not let the normal farm heartbeat restart a route or recover the
+        -- character while Auto Mine is exclusively travelling to / unloading at Drill.
+        if type(S.isAutoMineDrillUnloadActive) == "function" and S.isAutoMineDrillUnloadActive() then
+            return
+        end
         if not Autofarm.enabled or (Reap and Reap.sell) or Autofarm._shardPause then
             return
         end
@@ -21816,6 +21838,9 @@ function S.collectThreateningDeathWorms()
 end
 
 function S.resumePickaxeAfterWormKill()
+    if type(S.isAutoMineDrillUnloadActive) == "function" and S.isAutoMineDrillUnloadActive() then
+        return
+    end
     if Autofarm.enabled and (Autofarm.miningBusy or Autofarm._oreHuntMode or Autofarm.oreUnderEnabled) then
         pcall(function()
             S.ensurePickaxe(0.6)
@@ -36635,6 +36660,15 @@ do
     end
 
     local function stopAutoMineMovementForUnload()
+        -- Invalidate any cycle already running before the unload flag was set.
+        -- A top-level guard alone cannot stop a mining coroutine that is mid-pass.
+        Autofarm._cycleAbort = true
+        Autofarm._cycleGen = (Autofarm._cycleGen or 0) + 1
+        Autofarm._cycleRunning = false
+        Autofarm.busy = false
+        Autofarm._busySince = nil
+        Autofarm.miningBusy = false
+        Autofarm._miningBusySince = nil
         pcall(S.cancelAutofarmTween)
         Autofarm.activeTween = nil
         Autofarm.moving = false
