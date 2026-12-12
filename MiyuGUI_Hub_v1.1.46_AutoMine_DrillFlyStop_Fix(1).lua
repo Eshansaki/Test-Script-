@@ -36376,3 +36376,228 @@ function S.runScrapFarmCycle(...)
     end
     return S._v1138PreviousAutoScrapCycle(...)
 end
+
+
+-- v1.1.47: move ore-resource Tools as soon as each confirmed ore pickup completes.
+-- This keeps Hotbar -> Carry Inventory transfer out of the Drill arrival transaction.
+-- The Drill trip is now responsible only for dropping the Carry Inventory contents.
+do
+    S._autoMineMoverState = S._autoMineMoverState or {
+        bound = setmetatable({}, { __mode = "k" }),
+        moving = setmetatable({}, { __mode = "k" }),
+        moved = setmetatable({}, { __mode = "k" }),
+    }
+
+    local wanted = {
+        coal = true,
+        voidcoal = true,
+        ironore = true,
+        goldore = true,
+    }
+
+    local function resourceKey(tool)
+        if not tool or not tool:IsA("Tool") then return nil end
+        local candidates = {
+            tool:GetAttribute("DisplayName"),
+            tool:GetAttribute("ItemName"),
+            tool:GetAttribute("ItemId"),
+            tool.Name,
+        }
+        for _, candidate in ipairs(candidates) do
+            local key = tostring(candidate or ""):lower():gsub("[^%w]", "")
+            if key == "coal" or key == "orecoal" then return "coal" end
+            if key == "voidcoal" or key == "orevoidcoal" then return "voidcoal" end
+            if key == "gold" or key == "goldore" or key == "oregold" then return "goldore" end
+            if key == "iron" or key == "ironore" or key == "oreiron"
+                or key == "copper" or key == "copperore" or key == "orecopper" then
+                return "ironore"
+            end
+        end
+        return nil
+    end
+
+    local function getMoveRemote()
+        local packages = ReplicatedStorage:FindFirstChild("Packages")
+        local index = packages and packages:FindFirstChild("_Index")
+        local knitPackage = index and index:FindFirstChild("sleitnick_knit@1.4.6")
+        local knit = knitPackage and knitPackage:FindFirstChild("knit")
+        local services = knit and knit:FindFirstChild("Services")
+        local carry = services and services:FindFirstChild("CarryInventoryService")
+        local rf = carry and carry:FindFirstChild("RF")
+        local move = rf and rf:FindFirstChild("Move")
+        local getInventory = rf and rf:FindFirstChild("GetInventory")
+        if move and move:IsA("RemoteFunction") then
+            return move, getInventory
+        end
+        return nil, getInventory
+    end
+
+    local function inHotbar(tool)
+        local character = LocalPlayer.Character
+        local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+        return tool and (tool.Parent == character or tool.Parent == backpack)
+    end
+
+    local function queueToolMove(tool)
+        local AO = S.AutoOres
+        local state = S._autoMineMoverState
+        if not (AO and AO.owned == true and AO.dropWhenFull ~= false)
+            or not tool or not tool.Parent or not wanted[resourceKey(tool)]
+            or state.moving[tool] or state.moved[tool] then
+            return
+        end
+        if not inHotbar(tool) then return end
+
+        state.moving[tool] = true
+        task.spawn(function()
+            local success = false
+            local moveRF, getInventoryRF = getMoveRemote()
+            if moveRF then
+                local itemId = tool:GetAttribute("CarryItemId") or tool:GetAttribute("SessionSnapshotItemId")
+                local beforeUsage
+                if getInventoryRF and getInventoryRF:IsA("RemoteFunction") then
+                    pcall(function()
+                        local snap = getInventoryRF:InvokeServer()
+                        beforeUsage = type(snap) == "table" and tonumber(snap.Usage) or nil
+                    end)
+                end
+                local callOK, result = pcall(function()
+                    return moveRF:InvokeServer(tool, "Inventory")
+                end)
+                if callOK and result ~= false then
+                    local deadline = os.clock() + 3.5
+                    repeat
+                        task.wait(0.15)
+                        local leftHotbar = not inHotbar(tool)
+                        local snapshotConfirmed = false
+                        if itemId and getInventoryRF and getInventoryRF:IsA("RemoteFunction") then
+                            pcall(function()
+                                local snap = getInventoryRF:InvokeServer()
+                                if type(snap) == "table" and type(snap.Entries) == "table" then
+                                    for _, entry in pairs(snap.Entries) do
+                                        if type(entry) == "table"
+                                            and tostring(entry.Id or entry.id or entry.ItemId) == tostring(itemId) then
+                                            snapshotConfirmed = true
+                                            break
+                                        end
+                                    end
+                                end
+                                if not snapshotConfirmed and beforeUsage and type(snap) == "table"
+                                    and tonumber(snap.Usage) and tonumber(snap.Usage) > beforeUsage then
+                                    snapshotConfirmed = true
+                                end
+                            end)
+                        end
+                        success = leftHotbar or snapshotConfirmed
+                    until success or os.clock() >= deadline
+                end
+            end
+            if success then
+                state.moved[tool] = true
+            end
+            state.moving[tool] = nil
+        end)
+    end
+
+    function S.queueAutoMineHotbarResourceMoves()
+        local AO = S.AutoOres
+        if not (AO and AO.owned == true and AO.dropWhenFull ~= false) then return 0 end
+        local count = 0
+        local containers = {}
+        local character = LocalPlayer.Character
+        local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+        if character then containers[#containers + 1] = character end
+        if backpack then containers[#containers + 1] = backpack end
+        for _, container in ipairs(containers) do
+            for _, child in ipairs(container:GetChildren()) do
+                if child:IsA("Tool") and wanted[resourceKey(child)] then
+                    queueToolMove(child)
+                    count += 1
+                end
+            end
+        end
+        return count
+    end
+
+    local function bindContainer(container)
+        local state = S._autoMineMoverState
+        if not container or state.bound[container] then return end
+        state.bound[container] = true
+        container.ChildAdded:Connect(function(child)
+            if child:IsA("Tool") then
+                task.defer(function() queueToolMove(child) end)
+            end
+        end)
+        -- Also catch matching resource Tools that were already present when Auto Mine starts.
+        task.defer(function() S.queueAutoMineHotbarResourceMoves() end)
+    end
+
+    bindContainer(LocalPlayer.Character)
+    bindContainer(LocalPlayer:FindFirstChildOfClass("Backpack"))
+    LocalPlayer.CharacterAdded:Connect(function(character)
+        bindContainer(character)
+        task.wait(0.2)
+        S.queueAutoMineHotbarResourceMoves()
+    end)
+
+    -- Run a scan after every confirmed post-break pickup pass. ChildAdded also catches
+    -- Tools that replicate a little later than the pickup confirmation.
+    if type(S.vacuumOreDropsVerified) == "function" then
+        local previousVacuum = S.vacuumOreDropsVerified
+        S.vacuumOreDropsVerified = function(breakPos, ...)
+            local result = previousVacuum(breakPos, ...)
+            if result and result > 0 then
+                task.defer(function() S.queueAutoMineHotbarResourceMoves() end)
+            end
+            return result
+        end
+    end
+end
+
+-- Auto Mine's full-inventory transaction now only travels to the Drill and drops.
+-- Hotbar resources have already been moved on each ore pickup; do not wait for Drill
+-- arrival to transfer them, and do not invoke the old arrival-time transfer callback.
+function S.autoMineMoveResourcesThenDrop()
+    local AO = S.AutoOres
+    if not (AO and AO.owned == true and AO.dropWhenFull ~= false) then
+        return false, "Auto Mine is not active"
+    end
+    if S._autoMineMoveDropBusy then
+        return false, "Auto Mine move/drop cycle already running"
+    end
+    if not S.isDropInDrillMode() then
+        return false, "Auto Mine full-inventory destination is not set to Drill"
+    end
+    if type(S.autofarmDumpBagToDrill) ~= "function" then
+        return false, "Drill drop routine is unavailable"
+    end
+
+    S._autoMineMoveDropBusy = true
+    local ok, dumped = pcall(function()
+        -- Final sweep catches any resource Tool that replicated after the last ore break.
+        S.queueAutoMineHotbarResourceMoves()
+        local deadline = os.clock() + 1.0
+        while os.clock() < deadline do
+            local state = S._autoMineMoverState
+            local pending = false
+            if state then
+                for tool in pairs(state.moving) do
+                    if tool and tool.Parent then pending = true break end
+                end
+            end
+            if not pending then break end
+            task.wait(0.05)
+        end
+        -- No callback: Drill travel is now solely for unloading the Carry Inventory.
+        return S.autofarmDumpBagToDrill()
+    end)
+    S._autoMineMoveDropBusy = false
+    if not ok then
+        warn("[MiyuGUI][AutoMineMoveDrop]", dumped)
+        return false, dumped
+    end
+    if type(dumped) ~= "number" or dumped <= 0 then
+        return false, "Drill drop did not confirm a successful unload"
+    end
+    return true, dumped
+end
