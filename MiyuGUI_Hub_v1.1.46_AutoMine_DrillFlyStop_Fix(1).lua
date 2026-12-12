@@ -36601,3 +36601,118 @@ function S.autoMineMoveResourcesThenDrop()
     end
     return true, dumped
 end
+
+
+-- v1.1.48: hard-pause Auto Mine for the complete Drill unload transaction.
+-- v1.1.47 could start the Drill trip while its pickup mover was still pending,
+-- and the full-capacity worker did not explicitly pause the Auto Mine owner loop.
+do
+    -- A Tool can replicate into Backpack before its identifying attributes are set.
+    -- Re-scan while Auto Mine is active so Iron/Gold are not missed on ChildAdded.
+    if not S._v1148HotbarRescanStarted then
+        S._v1148HotbarRescanStarted = true
+        task.spawn(function()
+            while true do
+                local AO = S.AutoOres
+                if AO and AO.owned == true and AO.dropWhenFull ~= false
+                    and type(S.queueAutoMineHotbarResourceMoves) == "function" then
+                    pcall(S.queueAutoMineHotbarResourceMoves)
+                end
+                task.wait(0.25)
+            end
+        end)
+    end
+
+    local function stopAutoMineMovementForUnload()
+        pcall(S.cancelAutofarmTween)
+        Autofarm.activeTween = nil
+        Autofarm.moving = false
+        Autofarm._mineHoldPos = nil
+        Autofarm._gatePinY = nil
+        Autofarm._oreHuntMode = false
+        pcall(function() S.disconnectAll("autofarmHover") end)
+        pcall(function() S.disconnectAll("autofarmAntiFall") end)
+        Autofarm.hoverLocked = false
+        local root = S.getRoot()
+        if root then
+            root.AssemblyLinearVelocity = Vector3.zero
+            root.AssemblyAngularVelocity = Vector3.zero
+        end
+    end
+
+    function S.autoMineMoveResourcesThenDrop()
+        local AO = S.AutoOres
+        if not (AO and AO.owned == true and AO.dropWhenFull ~= false) then
+            return false, "Auto Mine is not active"
+        end
+        if S._autoMineMoveDropBusy then
+            return false, "Auto Mine move/drop cycle already running"
+        end
+        if not S.isDropInDrillMode() then
+            return false, "Auto Mine full-inventory destination is not set to Drill"
+        end
+        if type(S.autofarmDumpBagToDrill) ~= "function" then
+            return false, "Drill drop routine is unavailable"
+        end
+
+        S._autoMineMoveDropBusy = true
+        -- This flag is checked by runAutofarmCycle. Keep it set until the unload
+        -- and return-to-pocket routine has finished, so the ore flight cannot restart.
+        AO._drillUnloadPaused = true
+        stopAutoMineMovementForUnload()
+
+        local ok, dumped = xpcall(function()
+            -- Last pickup sweep. The background rescan continues to catch tools
+            -- whose attributes/names replicate slightly after Tool creation.
+            if type(S.queueAutoMineHotbarResourceMoves) == "function" then
+                pcall(S.queueAutoMineHotbarResourceMoves)
+            end
+
+            -- Wait for active Move calls to settle before beginning the trip.
+            -- Do not use the old 1-second cutoff; it could overlap Move and travel.
+            local state = S._autoMineMoverState
+            local deadline = os.clock() + 6
+            while os.clock() < deadline do
+                if AO.owned ~= true then
+                    error("Auto Mine was turned off during the unload")
+                end
+                local pending = false
+                if state and state.moving then
+                    for tool in pairs(state.moving) do
+                        if tool and tool.Parent then
+                            pending = true
+                            break
+                        end
+                    end
+                end
+                if not pending then break end
+                task.wait(0.05)
+            end
+
+            -- Reassert the stop immediately before handing control to Drill travel.
+            stopAutoMineMovementForUnload()
+            return S.autofarmDumpBagToDrill()
+        end, debug.traceback)
+
+        S._autoMineMoveDropBusy = false
+        if not ok then
+            warn("[MiyuGUI][AutoMineUnload v1.1.48]", dumped)
+            -- Fail closed: leave Auto Mine paused rather than allowing the same
+            -- flight cycle to continue after a failed unload.
+            AO._drillUnloadPaused = true
+            stopAutoMineMovementForUnload()
+            return false, dumped
+        end
+
+        local remaining = S.getBagFillCount()
+        if type(dumped) == "number" and dumped > 0 and remaining <= 0 then
+            AO._drillUnloadPaused = false
+            return true, dumped
+        end
+
+        -- A partial/failed unload must not restart mining into a full inventory.
+        AO._drillUnloadPaused = true
+        stopAutoMineMovementForUnload()
+        return false, "Drill unload incomplete; " .. tostring(remaining) .. " item(s) remain in Carry Inventory"
+    end
+end
