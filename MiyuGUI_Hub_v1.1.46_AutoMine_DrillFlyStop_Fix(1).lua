@@ -18105,50 +18105,46 @@ function S.autofarmDumpBagToDrill(beforeDropCallback)
     Autofarm.resumePocketDistance = Autofarm.distance or S.syncAutofarmDistanceFromRoot()
     Autofarm.resumePocketPos = root and root.Position or nil
 
+    local trailerTarget = nil
     local function standAtTrailer()
-        -- The mining hover heartbeat can keep pinning the character to the
-        -- previous ore while the Drill trip is trying to move it. Fully release
-        -- the mining hold before every trailer reposition so the dump owns movement.
-        pcall(S.cancelAutofarmTween)
-        Autofarm.activeTween = nil
-        Autofarm.moving = false
-        Autofarm.miningBusy = false
-        Autofarm._oreHuntMode = false
-        Autofarm._miningBusySince = nil
-        Autofarm._mineHoldPos = nil
-        Autofarm._mineLookAt = nil
-
         root = S.getRoot()
         if not root then
-            return
+            return false
         end
+        -- Capture one destination for the whole arrival check. Re-querying the
+        -- trailer every frame can move the goal while the drill/bed is updating.
         local stand = S.getDrillTrailerStandPosition()
             or (bed and (bed.Position + S.getDrillTrailerBackDirection(bed, drill) * 12 + Vector3.new(0, 4, 0)))
             or (drill and (drill:GetPivot().Position + Vector3.new(0, 5, 0)))
         if not stand then
-            return
+            return false
         end
+        trailerTarget = stand
         Autofarm._gatePinY = stand.Y
+        pcall(S.cancelAutofarmTween)
+        Autofarm.activeTween = nil
+        Autofarm.moving = false
         root.Anchored = false
         root.CFrame = CFrame.new(stand)
         root.AssemblyLinearVelocity = Vector3.zero
         root.AssemblyAngularVelocity = Vector3.zero
         S.setAutofarmPlatformStand(true)
         if not Autofarm._farmShuttingDown then
-        S.ensureAutofarmAntiFall(true)
-        S.lockAutofarmHover(true)
+            S.ensureAutofarmAntiFall(true)
+            S.lockAutofarmHover(true)
         end
         S.requestStreamAround(stand, 0.8)
+        return true
     end
 
     local function atTrailer()
         local rootNow = S.getRoot()
-        local stand = S.getDrillTrailerStandPosition()
+        local stand = trailerTarget
         if not rootNow or not stand then
             return false
         end
         local flat = (Vector3.new(rootNow.Position.X, 0, rootNow.Position.Z) - Vector3.new(stand.X, 0, stand.Z)).Magnitude
-        return flat <= 16 and math.abs(rootNow.Position.Y - stand.Y) <= 18
+        return flat <= 20 and math.abs(rootNow.Position.Y - stand.Y) <= 24
     end
 
     local function dropOnlyAtTrailer()
@@ -18163,23 +18159,43 @@ function S.autofarmDumpBagToDrill(beforeDropCallback)
         return true
     end
 
-    -- Stop the active mining/fly cycle before travelling. Keep retrying the
-    -- trailer placement briefly instead of checking after a single short delay.
-    standAtTrailer()
-    local arrivalDeadline = os.clock() + 2.5
-    while drillDumpOwnerActive() and not atTrailer() and os.clock() < arrivalDeadline do
-        task.wait(0.10)
+    local arrived = false
+    for attempt = 1, 5 do
+        if not drillDumpOwnerActive() then
+            break
+        end
         standAtTrailer()
+        -- Allow the character/root and streamed trailer geometry to settle before
+        -- checking. Keep the mine/fly controller stopped throughout this phase.
+        for _ = 1, 4 do
+            task.wait(0.08)
+            if atTrailer() then
+                arrived = true
+                break
+            end
+        end
+        if arrived then
+            break
+        end
     end
-    if not atTrailer() then
+    if not arrived then
         S.notify("Auto Mine", "Could not confirm arrival at the Drill; Hotbar transfer and drop cancelled.", 5)
         pcall(S.autoLockTruckCycle)
         Autofarm._gatePinY = nil
         Money.trackedBagSize = S.getBagFillCount()
         Autofarm.distance = Autofarm.resumePocketDistance or Autofarm.distance or 0
         local autoMineActive = S.AutoOres and S.AutoOres.owned == true
-        if (Autofarm.enabled or autoMineActive) and not Autofarm._farmShuttingDown then
+        if not autoMineActive and Autofarm.enabled and not Autofarm._farmShuttingDown then
             S.returnToAutofarmPocket()
+            S.ensureAutofarmAntiFall(true)
+            S.lockAutofarmHover(true)
+        elseif autoMineActive then
+            -- Keep Auto Mine stationary and paused. Restarting the pocket flight
+            -- here caused the fly cycle to overlap the pending transfer/drop retry.
+            pcall(S.cancelAutofarmTween)
+            Autofarm.activeTween = nil
+            Autofarm.moving = false
+            S.setAutofarmPlatformStand(true)
             S.ensureAutofarmAntiFall(true)
             S.lockAutofarmHover(true)
         end
@@ -35795,16 +35811,40 @@ function S.autoMineMoveResourcesThenDrop()
     end
 
     -- Only these Hotbar resources are transferred, and only after arrival at the Drill.
+    -- The hub calls the game's Iron ore "Copper" in several places, while inventory
+    -- tools can expose either display names ("Iron Ore" / "Copper") or database-style
+    -- names ("Ore_Iron", "Ore_Gold"). Normalize all of those to one stable key.
     local wanted = {
         ["coal"] = true,
         ["voidcoal"] = true,
-        ["iron ore"] = true,
-        ["gold ore"] = true,
+        ["ironore"] = true,
+        ["goldore"] = true,
     }
     local function getItemKey(tool)
-        local display = tool:GetAttribute("DisplayName") or tool:GetAttribute("ItemName")
-        local name = tostring(display or tool.Name):lower():gsub("[_%-]+", " "):gsub("%s+", " ")
-        return name:gsub("^%s+", ""):gsub("%s+$", "")
+        local candidates = {
+            tool:GetAttribute("DisplayName"),
+            tool:GetAttribute("ItemName"),
+            tool:GetAttribute("ItemId"),
+            tool.Name,
+        }
+        for _, candidate in ipairs(candidates) do
+            local raw = tostring(candidate or ""):lower()
+            local compact = raw:gsub("[^%w]", "")
+            if compact ~= "" then
+                if compact == "coal" or compact == "orecoal" then
+                    return "coal"
+                elseif compact == "voidcoal" or compact == "orevoidcoal" then
+                    return "voidcoal"
+                elseif compact == "gold" or compact == "goldore" or compact == "oregold" then
+                    return "goldore"
+                elseif compact == "iron" or compact == "ironore" or compact == "oreiron"
+                    or compact == "copper" or compact == "copperore" or compact == "orecopper" then
+                    -- Iron ore is presented as Copper by this hub/game UI.
+                    return "ironore"
+                end
+            end
+        end
+        return ""
     end
     local function getSnapshot()
         local ok, snapshot = pcall(function()
@@ -35870,9 +35910,19 @@ function S.autoMineMoveResourcesThenDrop()
                         task.wait(0.2)
                         if AO.owned ~= true then break end
                         local current = getSnapshot()
+                        local currentCharacter = LocalPlayer.Character
+                        local currentBackpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+                        local leftHotbar = tool.Parent ~= currentCharacter and tool.Parent ~= currentBackpack
                         if hasEntry(current, itemId) then
                             confirmed = true
-                        elseif current and beforeUsage and tonumber(current.Usage) and tonumber(current.Usage) > beforeUsage then
+                        elseif current and beforeUsage and tonumber(current.Usage)
+                            and tonumber(current.Usage) > beforeUsage then
+                            confirmed = true
+                        elseif leftHotbar then
+                            -- Some ore tools have no CarryItemId/SessionSnapshotItemId,
+                            -- so their inventory snapshot entry cannot be matched by ID.
+                            -- The game's Move response plus removal from Hotbar is the
+                            -- available confirmation for those items.
                             confirmed = true
                         end
                     until confirmed or os.clock() >= deadline
