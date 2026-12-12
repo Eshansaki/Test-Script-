@@ -18105,46 +18105,73 @@ function S.autofarmDumpBagToDrill(beforeDropCallback)
     Autofarm.resumePocketDistance = Autofarm.distance or S.syncAutofarmDistanceFromRoot()
     Autofarm.resumePocketPos = root and root.Position or nil
 
+    -- Use the top-center of the actual truck-bed WeldPart as the player stand
+    -- point. The old rear-offset point could land inside nearby map geometry on
+    -- some drill layouts, so the character never satisfied the arrival test.
     local trailerTarget = nil
-    local function standAtTrailer()
-        root = S.getRoot()
-        if not root then
-            return false
-        end
-        -- Capture one destination for the whole arrival check. Re-querying the
-        -- trailer every frame can move the goal while the drill/bed is updating.
-        local stand = S.getDrillTrailerStandPosition()
-            or (bed and (bed.Position + S.getDrillTrailerBackDirection(bed, drill) * 12 + Vector3.new(0, 4, 0)))
-            or (drill and (drill:GetPivot().Position + Vector3.new(0, 5, 0)))
-        if not stand then
-            return false
-        end
-        trailerTarget = stand
-        Autofarm._gatePinY = stand.Y
+    local targetBed = S.getDrillBedWeldPart() or bed
+    if targetBed and targetBed:IsA("BasePart") then
+        trailerTarget = targetBed.CFrame:PointToWorldSpace(Vector3.new(0, targetBed.Size.Y * 0.5 + 5, 0))
+    elseif drill then
+        trailerTarget = drill:GetPivot().Position + Vector3.new(0, 9, 0)
+    end
+
+    local function stopCompetingFlight()
         pcall(S.cancelAutofarmTween)
         Autofarm.activeTween = nil
         Autofarm.moving = false
+        Autofarm._mineHoldPos = nil
+        Autofarm._gatePinY = nil
+        Autofarm._oreHuntMode = false
+        -- These heartbeat controllers can otherwise keep pinning the character
+        -- to the previous mining position while the drill trip is snapping in.
+        pcall(function() S.disconnectAll("autofarmHover") end)
+        pcall(function() S.disconnectAll("autofarmAntiFall") end)
+        Autofarm.hoverLocked = false
+    end
+
+    local function standAtTrailer()
+        root = S.getRoot()
+        local stand = trailerTarget
+        if not root or not stand then
+            return false
+        end
+        stopCompetingFlight()
+        pcall(function() S.requestStreamAround(stand, 1.5) end)
+        root = S.getRoot()
+        if not root then return false end
         root.Anchored = false
         root.CFrame = CFrame.new(stand)
         root.AssemblyLinearVelocity = Vector3.zero
         root.AssemblyAngularVelocity = Vector3.zero
+        task.wait(0.12)
+        root = S.getRoot()
+        if not root then return false end
+        -- Re-snap once after physics/network ownership has had a frame to settle.
+        if (root.Position - stand).Magnitude > 8 then
+            root.CFrame = CFrame.new(stand)
+            root.AssemblyLinearVelocity = Vector3.zero
+            root.AssemblyAngularVelocity = Vector3.zero
+            task.wait(0.12)
+            root = S.getRoot()
+            if not root then return false end
+        end
+        Autofarm._gatePinY = stand.Y
         S.setAutofarmPlatformStand(true)
         if not Autofarm._farmShuttingDown then
             S.ensureAutofarmAntiFall(true)
             S.lockAutofarmHover(true)
         end
-        S.requestStreamAround(stand, 0.8)
         return true
     end
 
     local function atTrailer()
         local rootNow = S.getRoot()
         local stand = trailerTarget
-        if not rootNow or not stand then
-            return false
-        end
-        local flat = (Vector3.new(rootNow.Position.X, 0, rootNow.Position.Z) - Vector3.new(stand.X, 0, stand.Z)).Magnitude
-        return flat <= 20 and math.abs(rootNow.Position.Y - stand.Y) <= 24
+        if not rootNow or not stand then return false end
+        -- 3D distance from the exact snap point; a broad but bounded tolerance
+        -- accommodates the character root offset without accepting a map-wide miss.
+        return (rootNow.Position - stand).Magnitude <= 28
     end
 
     local function dropOnlyAtTrailer()
@@ -18190,14 +18217,28 @@ function S.autofarmDumpBagToDrill(beforeDropCallback)
             S.ensureAutofarmAntiFall(true)
             S.lockAutofarmHover(true)
         elseif autoMineActive then
-            -- Keep Auto Mine stationary and paused. Restarting the pocket flight
-            -- here caused the fly cycle to overlap the pending transfer/drop retry.
+            -- Fail closed: do not let the normal mining loop restart its flight
+            -- after an unsuccessful Drill arrival. Toggling Auto Mine off/on clears it.
+            S.AutoOres._drillUnloadPaused = true
             pcall(S.cancelAutofarmTween)
             Autofarm.activeTween = nil
             Autofarm.moving = false
+            Autofarm._mineHoldPos = nil
+            Autofarm._gatePinY = nil
+            pcall(function() S.disconnectAll("autofarmHover") end)
+            pcall(function() S.disconnectAll("autofarmAntiFall") end)
+            Autofarm.hoverLocked = false
+            local pausedRoot = S.getRoot()
+            if pausedRoot then
+                Autofarm._gatePinY = pausedRoot.Position.Y
+                pausedRoot.AssemblyLinearVelocity = Vector3.zero
+                pausedRoot.AssemblyAngularVelocity = Vector3.zero
+            end
             S.setAutofarmPlatformStand(true)
-            S.ensureAutofarmAntiFall(true)
-            S.lockAutofarmHover(true)
+            if not Autofarm._farmShuttingDown then
+                S.ensureAutofarmAntiFall(true)
+                S.lockAutofarmHover(true)
+            end
         end
         return 0
     end
@@ -18927,8 +18968,10 @@ end
 -- Cruise + loot + sell / drop-in-drill. Built into Enable Autofarm.
 function S.runAutofarmCycle()
     -- A full-inventory dump is an exclusive operation: do not start another
-    -- mining/collection cycle until the capacity worker finishes.
-    if S._v1137CapacityDumpBusy == true or S._autoMineMoveDropBusy == true then
+    -- mining/collection cycle until the capacity worker finishes. If Drill arrival
+    -- failed, remain paused instead of silently restarting the fly route.
+    if (S.AutoOres and S.AutoOres.owned == true and S.AutoOres._drillUnloadPaused == true)
+        or S._v1137CapacityDumpBusy == true or S._autoMineMoveDropBusy == true then
         return
     end
     if Autofarm.scrapSweep == true and Autofarm._scrapShredderDumpBusy then
@@ -27486,6 +27529,7 @@ function S.setAutoMineOres(enabled)
         return
     end
     if enabled then
+        AO._drillUnloadPaused = false
         if Autofarm.enabled or (S.MineRun and S.MineRun.active) or S.isScrapFarmMode() or Autofarm.scrapSweep == true then
             S.notify("Auto Mine Ores", "Turn off Run / Auto Scrap first", 4)
             S.trySetRayfieldFlag("miyugui_auto_mine_ores", false, true)
@@ -27530,6 +27574,7 @@ function S.setAutoMineOres(enabled)
         S.notify("Auto Mine Ores", "ON - " .. table.concat(AO.types, ", "), 4)
     else
         AO.owned = false
+        AO._drillUnloadPaused = false
         local saved = AO.saved
         AO.saved = nil
         task.spawn(function()
@@ -35784,6 +35829,9 @@ end
 -- This is gated to Auto Mine Ores; other collectors keep their existing behavior.
 function S.autoMineMoveResourcesThenDrop()
     local AO = S.AutoOres
+    if AO and AO._drillUnloadPaused == true then
+        return false, "Drill arrival failed; Auto Mine is paused. Toggle Auto Mine off/on after checking the Drill position."
+    end
     if not (AO and AO.owned == true and AO.dropWhenFull ~= false) then
         return false, "Auto Mine is not active"
     end
@@ -35945,8 +35993,12 @@ function S.autoMineMoveResourcesThenDrop()
         Autofarm.moving = false
         Autofarm._mineHoldPos = nil
         Autofarm._gatePinY = nil
+        Autofarm._oreHuntMode = false
+        pcall(function() S.disconnectAll("autofarmHover") end)
+        pcall(function() S.disconnectAll("autofarmAntiFall") end)
+        Autofarm.hoverLocked = false
 
-        S.notify("Auto Mine", "Inventory full — travelling to Drill…", 3)
+        S.notify("Auto Mine", "Inventory full — stopping flight and moving to Drill…", 3)
         local dumped = S.autofarmDumpBagToDrill(moveHotbarResourcesAfterArrival)
         if type(dumped) ~= "number" or dumped <= 0 then
             error("Drill trip or unload did not confirm a successful drop")
