@@ -16602,7 +16602,8 @@ function S.autofarmUnderMinePass(opts)
     S.clearMineHoldPin()
 
     Autofarm.distance = savedDistance
-    if Autofarm.enabled then
+    local unloadOwnsMovement = S.isAutoMineDrillUnloadActive()
+    if Autofarm.enabled and not unloadOwnsMovement then
         S.setAutofarmPose(savedDistance)
         S.lockAutofarmHover(true)
         S.ensureAutofarmAntiFall(true)
@@ -18077,6 +18078,14 @@ function S.flushAutofarmDrillDropIfNeeded()
     return 0
 end
 
+-- Auto Mine unload owns character movement while this predicate is true.
+-- Mining cleanup must not restore its old ore position or re-enable hover during the trip.
+function S.isAutoMineDrillUnloadActive()
+    local AO = S.AutoOres
+    return AO ~= nil and AO.owned == true
+        and (AO._drillUnloadPaused == true or S._autoMineMoveDropBusy == true)
+end
+
 -- Dump ENTIRE sack onto drill truck bed + Weld (Drop in Drill mode), then resume pocket.
 function S.autofarmDumpBagToDrill(beforeDropCallback)
     -- This shared routine may also be owned by Auto Mine while it is active.
@@ -18158,7 +18167,7 @@ function S.autofarmDumpBagToDrill(beforeDropCallback)
         end
         Autofarm._gatePinY = stand.Y
         S.setAutofarmPlatformStand(true)
-        if not Autofarm._farmShuttingDown then
+        if not Autofarm._farmShuttingDown and not S.isAutoMineDrillUnloadActive() then
             S.ensureAutofarmAntiFall(true)
             S.lockAutofarmHover(true)
         end
@@ -18235,7 +18244,7 @@ function S.autofarmDumpBagToDrill(beforeDropCallback)
                 pausedRoot.AssemblyAngularVelocity = Vector3.zero
             end
             S.setAutofarmPlatformStand(true)
-            if not Autofarm._farmShuttingDown then
+            if not Autofarm._farmShuttingDown and not S.isAutoMineDrillUnloadActive() then
                 S.ensureAutofarmAntiFall(true)
                 S.lockAutofarmHover(true)
             end
@@ -18368,7 +18377,8 @@ function S.autofarmDumpBagToDrill(beforeDropCallback)
     Money.trackedBagSize = S.getBagFillCount()
     Autofarm.distance = Autofarm.resumePocketDistance or Autofarm.distance or 0
     local autoMineActive = S.AutoOres and S.AutoOres.owned == true
-    if (Autofarm.enabled or autoMineActive) and not Autofarm._farmShuttingDown then
+    local autoMineUnloadActive = S.isAutoMineDrillUnloadActive()
+    if (Autofarm.enabled or autoMineActive) and not Autofarm._farmShuttingDown and not autoMineUnloadActive then
         S.returnToAutofarmPocket()
         S.ensureAutofarmAntiFall(true)
         S.lockAutofarmHover(true)
@@ -22928,7 +22938,8 @@ function S.autofarmVisitOre(ore, knownPos)
     Autofarm._oreHuntMode = false
     Autofarm._miningBusySince = nil
     Autofarm.distance = savedDist
-    if Autofarm.enabled then
+    local unloadOwnsMovement = S.isAutoMineDrillUnloadActive()
+    if Autofarm.enabled and not unloadOwnsMovement then
         S.setAutofarmPose(savedDist)
         S.setAutofarmPlatformStand(true)
         S.ensureAutofarmAntiFall(true)
@@ -36716,3 +36727,8 @@ do
         return false, "Drill unload incomplete; " .. tostring(remaining) .. " item(s) remain in Carry Inventory"
     end
 end
+
+
+-- v1.1.49: Auto Mine unload owns movement. Ore/mine cleanup no longer snaps back
+-- to the previous mining position or re-enables hover/anti-fall while the Drill
+-- transaction is active. The Drill routine also skips its pocket-return flight.
