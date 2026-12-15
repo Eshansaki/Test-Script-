@@ -36177,9 +36177,10 @@ do
                         continue
                     end
 
-                    -- Scan the current area first. When no selected ores remain
-                    -- in range, physically fly the route forward in short legs
-                    -- until the 100 km endpoint, then return to the 0 km origin.
+                    -- Scan nearby selected ores first. If none are queued, make
+                    -- one continuous flight to the 100 km endpoint. The flight
+                    -- checks for new ore/gem targets while moving and only pauses
+                    -- when a target is actually detected or a stop condition fires.
                     if #AO._mineQueue == 0 and #AO._surfaceQueue == 0 then
                         scanSelectedOres()
                     end
@@ -36195,38 +36196,63 @@ do
                     else
                         local routeStart = AO._scanRouteStart
                         local routeDistance = tonumber(AO._scanRouteDistance) or 0
-                        local routeEnd = math.max(100000, tonumber(Autofarm.mapEndStuds) or 100000)
-                        local routeStep = math.max(100, tonumber(Autofarm.segmentStuds) or 400)
+                        local routeEnd = 100000
                         local routeDir = S.getAutofarmAxisVector()
                         if typeof(routeDir) ~= "Vector3" or routeDir.Magnitude < 0.05 then
                             routeDir = S.getAutofarmAxisVectorFromString()
                         end
-                        routeDir = Vector3.new(routeDir.X, 0, routeDir.Z).Unit
+                        routeDir = Vector3.new(routeDir.X, 0, routeDir.Z)
+                        if routeDir.Magnitude < 0.05 then
+                            routeDir = Vector3.new(0, 0, -1)
+                        else
+                            routeDir = routeDir.Unit
+                        end
 
-                        if routeStart and routeDistance >= routeEnd then
-                            AO._phase = "returning-to-zero"
-                            local returned = AO.flyToPosition(routeStart, function()
-                                return generation ~= AO._controllerGen
-                            end)
-                            if returned and AO.owned and AO._controllerActive
-                                and generation == AO._controllerGen then
-                                AO._scanRouteDistance = 0
-                                Autofarm.distance = 0
-                            end
-                        elseif routeStart then
-                            local nextDistance = math.min(routeDistance + routeStep, routeEnd)
-                            local nextPos = routeStart + routeDir * nextDistance
+                        if routeStart and routeDistance < routeEnd then
+                            local endpoint = routeStart + routeDir * routeEnd
                             AO._phase = "scanning-route"
-                            local advanced = AO.flyToPosition(nextPos, function()
-                                return generation ~= AO._controllerGen
+                            local lastScanAt = 0
+                            AO.flyToPosition(endpoint, function()
+                                if generation ~= AO._controllerGen then
+                                    return true
+                                end
+                                -- Throttle world scans, but keep the character
+                                -- moving continuously between scans.
+                                local now = os.clock()
+                                if now - lastScanAt >= 0.12 then
+                                    lastScanAt = now
+                                    scanSelectedOres()
+                                end
+                                return #AO._mineQueue > 0 or #AO._surfaceQueue > 0
                             end)
-                            if advanced and AO.owned and AO._controllerActive
+
+                            if AO.owned and AO._controllerActive
                                 and generation == AO._controllerGen then
-                                AO._scanRouteDistance = nextDistance
-                                Autofarm.distance = nextDistance
+                                local currentRoot = S.getRoot()
+                                if currentRoot then
+                                    local offset = Vector3.new(
+                                        currentRoot.Position.X - routeStart.X,
+                                        0,
+                                        currentRoot.Position.Z - routeStart.Z
+                                    )
+                                    local progress = math.clamp(offset:Dot(routeDir), 0, routeEnd)
+                                    AO._scanRouteDistance = math.max(routeDistance, progress)
+                                    Autofarm.distance = AO._scanRouteDistance
+                                end
+                                if AO._scanRouteDistance >= routeEnd - 2 then
+                                    AO._scanRouteDistance = routeEnd
+                                    Autofarm.distance = routeEnd
+                                    AO._routeComplete = true
+                                    AO._phase = "route-complete"
+                                end
                             end
                         else
-                            task.wait(0.1)
+                            -- The 0–100 km pass is one-way and runs only once
+                            -- per Auto Mine activation. Stay at the endpoint;
+                            -- never fly back to the starting position.
+                            AO._routeComplete = true
+                            AO._phase = "route-complete"
+                            task.wait(0.2)
                         end
                     end
                 end
@@ -36296,6 +36322,7 @@ do
             if startRoot then
                 AO._scanRouteStart = Vector3.new(startRoot.Position.X, S.getAutofarmFlyY(), startRoot.Position.Z)
                 AO._scanRouteDistance = 0
+                AO._routeComplete = false
                 Autofarm.origin = AO._scanRouteStart
                 Autofarm.distance = 0
                 S.setAutofarmPose(0)
@@ -36357,6 +36384,7 @@ do
             AO._inventoryFull = false
             AO._scanRouteStart = nil
             AO._scanRouteDistance = 0
+            AO._routeComplete = false
             local saved = AO.saved
             task.spawn(function()
                 -- If the user turns AutoMine back on before cleanup runs, this
