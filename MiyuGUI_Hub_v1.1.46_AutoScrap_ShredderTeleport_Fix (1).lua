@@ -11591,6 +11591,7 @@ end
 function S.arriveAtDumpPad(part, label, opts)
     opts = type(opts) == "table" and opts or {}
     local force = opts.force == true
+    local exclusiveMovement = opts.exclusiveMovement == true
     local timeout = tonumber(opts.timeout) or 6
     local standCf, dropCf = S.getDumpPadStandCFrame(part)
     if not standCf or not dropCf then
@@ -11598,22 +11599,60 @@ function S.arriveAtDumpPad(part, label, opts)
         return false
     end
 
+    -- The normal hover/flight controller can keep writing the old cruise
+    -- position while the dump routine writes the shredder position. For an
+    -- exclusive dump arrival, release all old hold state and claim movement
+    -- until the character is confirmed on the pad.
     S.cancelAutofarmTween()
-    Autofarm.moving = false
-    Autofarm._gatePinY = standCf.Position.Y
+    if exclusiveMovement then
+        S.releaseCharacterHold()
+        Autofarm._scrapProcessing = false
+        Autofarm.miningBusy = false
+        Autofarm._oreHuntMode = false
+        Autofarm._mineHoldPos = nil
+        Autofarm._mineLookAt = nil
+        Autofarm._holdPos = nil
+        Autofarm._holdLook = nil
+        Autofarm._gatePinY = standCf.Position.Y
+        Autofarm.moving = true
+    else
+        Autofarm.moving = false
+        Autofarm._gatePinY = standCf.Position.Y
+    end
+
     S.ensureAutofarmAntiFall(true)
     S.lockAutofarmHover(true)
     pcall(function()
         S.requestStreamAround(dropCf.Position, 0.8)
     end)
 
+    local function finishMovementLock(arrived)
+        if exclusiveMovement then
+            Autofarm.moving = false
+            Autofarm._gatePinY = standCf.Position.Y
+            Autofarm._mineHoldPos = standCf.Position
+            Autofarm._mineLookAt = nil
+            local root = S.getRoot()
+            if root and arrived then
+                root.CFrame = standCf
+                root.AssemblyLinearVelocity = Vector3.zero
+                root.AssemblyAngularVelocity = Vector3.zero
+            end
+            -- Rebind the hover keeper after releasing exclusive movement; its
+            -- pin now matches the shredder pad rather than the old flight path.
+            S.lockAutofarmHover(true)
+        end
+    end
+
     local deadline = os.clock() + timeout
     local okStreak = 0
     while os.clock() < deadline do
         if not force and not Autofarm.enabled then
+            finishMovementLock(false)
             return false
         end
         if Autofarm._farmShuttingDown and not force then
+            finishMovementLock(false)
             return false
         end
 
@@ -11629,18 +11668,24 @@ function S.arriveAtDumpPad(part, label, opts)
             S.setAutofarmPlatformStand(true)
         end
 
-        task.wait(0.08)
         if S.isCharacterAtDumpPad(part, 10) then
             okStreak += 1
             if okStreak >= 3 then
+                finishMovementLock(true)
                 S.notify("Scrap Farm", tostring(label or "Pad") .. " OK — dumping", 2)
                 return true
             end
         else
             okStreak = 0
         end
+        if exclusiveMovement then
+            RunService.Heartbeat:Wait()
+        else
+            task.wait(0.08)
+        end
     end
 
+    finishMovementLock(false)
     S.notify("Scrap Farm", tostring(label or "Pad") .. " NOT reached — abort dump", 4)
     return false
 end
@@ -34911,7 +34956,7 @@ function S.autofarmDumpBagToShredder()
         local reachedShredder = S.arriveAtDumpPad(
             shredder,
             "Shredder",
-            { force = false, timeout = 8 }
+            { force = false, timeout = 8, exclusiveMovement = true }
         )
         if not reachedShredder then
             S.notify("Auto Scrap", "Could not move character onto the shredder — dump cancelled", 4)
