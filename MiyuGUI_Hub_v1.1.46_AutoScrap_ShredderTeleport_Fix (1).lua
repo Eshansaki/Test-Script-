@@ -11740,7 +11740,19 @@ function S.dumpBagOntoPart(part, label, itemFilter, opts)
         Autofarm.resumePocketPos = root.Position
     end
 
-    if not S.arriveAtDumpPad(part, label, { force = force, timeout = force and 8 or 6 }) then
+    -- Auto Scrap's outer transaction already performed an exclusive arrival.
+    -- Do not re-enter the normal arrival path here: it releases the exclusive
+    -- movement claim and lets the cruise controller pull the character away.
+    if opts.skipArrival == true then
+        if not S.isCharacterAtDumpPad(part, 12) then
+            S.notify("Scrap Farm", tostring(label or "Pad") .. " position lost before drop", 3)
+            return 0
+        end
+    elseif not S.arriveAtDumpPad(part, label, {
+        force = force,
+        timeout = force and 8 or 6,
+        exclusiveMovement = opts.exclusiveMovement == true,
+    }) then
         return 0
     end
 
@@ -11775,7 +11787,11 @@ function S.dumpBagOntoPart(part, label, itemFilter, opts)
 
         -- Re-verify every drop. Lost pad = stop (don't void the rest of the bag).
         if not S.isCharacterAtDumpPad(part, 12) then
-            if not S.arriveAtDumpPad(part, label, { force = force, timeout = 3 }) then
+            if not S.arriveAtDumpPad(part, label, {
+                force = force,
+                timeout = 3,
+                exclusiveMovement = opts.exclusiveMovement == true,
+            }) then
                 S.notify("Scrap Farm", "Left " .. tostring(label) .. " — stopped dump", 3)
                 break
             end
@@ -34976,7 +34992,10 @@ function S.autofarmDumpBagToShredder()
         for attempt = 1, 12 do
             if S.getBagFillCount() <= 0 then break end
             local before = S.getBagFillCount()
-            local n = S.dumpBagOntoPart(shredder, "Shredder", nil, {}) or 0
+            local n = S.dumpBagOntoPart(shredder, "Shredder", nil, {
+                skipArrival = true,
+                exclusiveMovement = true,
+            }) or 0
             dumped += n
             task.wait(0.15)
             local after = S.getBagFillCount()
@@ -35569,7 +35588,9 @@ function S.runScrapFarmCycle(...)
                 else
                     local pad = S.findScrapShredderPart()
                     if pad and Autofarm.enabled then
-                        pcall(S.dumpBagOntoPart, pad, "Shredder", nil, {})
+                        pcall(S.dumpBagOntoPart, pad, "Shredder", nil, {
+                            exclusiveMovement = true,
+                        })
                     end
                 end
                 if S.getBagFillCount() <= 0 then
@@ -36970,4 +36991,26 @@ do
             S.hubLog("DrillService.Options signal missing")
         end
     end
+end
+
+
+-- ===================================================================
+-- Auto Scrap hotfix: keep shredder drop movement exclusive and consume lap wraps.
+-- ===================================================================
+-- If a 0–100 km wrap is pending, consume it before any loot/mining early-return.
+-- The glide already placed the character at distance 0; leaving this flag pending
+-- lets subsequent cycles repeatedly take other branches and starve the route loop.
+S._miyuAutoScrapOrigRunAutofarmCycle = S._miyuAutoScrapOrigRunAutofarmCycle or S.runAutofarmCycle
+function S.runAutofarmCycle(...)
+    if Autofarm.scrapSweep == true and Autofarm._pendingMapWrap == true
+        and not Autofarm._scrapShredderDumpBusy then
+        Autofarm._pendingMapWrap = false
+        Autofarm.distance = 0
+        local root = S.getRoot()
+        if root then
+            root.AssemblyLinearVelocity = Vector3.zero
+            root.AssemblyAngularVelocity = Vector3.zero
+        end
+    end
+    return S._miyuAutoScrapOrigRunAutofarmCycle(...)
 end
