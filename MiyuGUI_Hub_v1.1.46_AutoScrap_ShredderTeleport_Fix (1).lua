@@ -11566,7 +11566,11 @@ function S.getDumpPadStandCFrame(part)
     if not dropCf then
         return nil
     end
-    local standY = dropCf.Position.Y + 2.2
+    -- The shredder mesh/hopper is tall and the normal 2.2-stud stand height
+    -- can put the avatar/camera inside its collision geometry. Stand clear
+    -- above the machine while keeping the same verified drop surface.
+    local standOffset = S.isScrapShredderTarget(part) and 7.0 or 2.2
+    local standY = dropCf.Position.Y + standOffset
     return CFrame.new(dropCf.Position.X, standY, dropCf.Position.Z), dropCf
 end
 
@@ -18180,8 +18184,23 @@ function S.autofarmDumpBagToDrill()
     local function dropOnlyAtTrailer()
         if not atTrailer() then
             standAtTrailer()
-            task.wait(0.08)
+            task.wait(0.35)
         end
+        if not atTrailer() then
+            return false
+        end
+        -- Let the teleport settle before asking the server to release an item.
+        -- A short stable-position check prevents drops during residual movement.
+        for _ = 1, 3 do
+            local rootNow = S.getRoot()
+            if not rootNow or not atTrailer() then
+                return false
+            end
+            rootNow.AssemblyLinearVelocity = Vector3.zero
+            rootNow.AssemblyAngularVelocity = Vector3.zero
+            RunService.Heartbeat:Wait()
+        end
+        task.wait(0.3)
         if not atTrailer() then
             return false
         end
@@ -37014,3 +37033,6 @@ function S.runAutofarmCycle(...)
     end
     return S._miyuAutoScrapOrigRunAutofarmCycle(...)
 end
+
+
+-- v1.1.48: shredder camera clearance + drill drop settling guard.
