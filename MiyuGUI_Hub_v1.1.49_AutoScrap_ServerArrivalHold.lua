@@ -36916,7 +36916,7 @@ end
 
 
 -- ===================================================================
--- MiyuGUI v1.1.48 requested fixes
+-- MiyuGUI v1.1.49 requested fixes
 -- 1) Auto Mine: nearest SELECTED ore/gem within 450 studs wins immediately.
 -- 2) Auto Scrap: synchronously teleport the character root to the shredder;
 --    do not run camera recovery while Auto Scrap is active.
@@ -37041,5 +37041,175 @@ do
         root.AssemblyLinearVelocity = Vector3.zero
         root.AssemblyAngularVelocity = Vector3.zero
         return previousVisit(ore, orePos)
+    end
+end
+
+
+-- ===================================================================
+-- MiyuGUI v1.1.49 requested fixes
+-- 1) Auto Mine: within 450 studs, bypass every flight wrapper and call the
+--    original under-ore mining routine only after a direct character teleport.
+--    The normal 5,000-stud scan is not modified.
+-- 2) Auto Scrap: after a successful shredder character teleport, wait exactly
+--    1 second and invoke the full-inventory DropInventory action directly.
+--    Do not gate this drop on camera state or shredder-pad reach verification.
+-- ===================================================================
+
+do
+    local AO = S.AutoOres or {}
+    local previousVisitV1149 = S.autofarmVisitOre
+    local originalMiningVisitV1149 = S._v1137Previous_autofarmVisitOre
+
+    function S.autofarmVisitOre(ore, knownPos)
+        if not ore or not ore.Parent or not S.isOreStillMineable(ore)
+            or not S.oreMatchesAutofarmSelection(ore) then
+            return previousVisitV1149(ore, knownPos)
+        end
+
+        local root = S.getRoot()
+        local orePos = knownPos or S.getOreWorldPosition(ore)
+        if not root or not orePos or not (AO.owned == true) then
+            return previousVisitV1149(ore, knownPos)
+        end
+
+        local distance = (orePos - root.Position).Magnitude
+        if distance > (AO.nearbyTeleportRange or 450) then
+            -- Keep the established flight path for every target outside 450 studs.
+            return previousVisitV1149(ore, orePos)
+        end
+
+        if S.isBagFull() or AO._dumpBusy then return false end
+        local standPos = S.getOreUnderPosition(ore, Autofarm.oreUnderDepth or 11)
+            or S.getUnderStandPosition(orePos, Autofarm.oreUnderDepth or 11)
+        if not standPos or not S.isSaneOrePos(standPos) then return false end
+
+        -- Cancel any in-flight movement and teleport the avatar root directly.
+        pcall(S.cancelAutofarmTween)
+        Autofarm.moving = false
+        root = S.getRoot()
+        if not root then return false end
+        root.Anchored = false
+        local targetCF = S.safeLookAt(standPos, orePos) or CFrame.new(standPos)
+        root.CFrame = targetCF
+        root.AssemblyLinearVelocity = Vector3.zero
+        root.AssemblyAngularVelocity = Vector3.zero
+
+        -- Critical: call the original mining routine, not the layered wrappers
+        -- that can start a flight/tween toward this already-nearby ore.
+        if type(originalMiningVisitV1149) == "function" then
+            return originalMiningVisitV1149(ore, orePos)
+        end
+        return previousVisitV1149(ore, orePos)
+    end
+end
+
+-- Auto Scrap-only DropInventory helper. This deliberately performs the same
+-- server action as the normal bag-drop function, without the Auto Mine trailer
+-- arrival guard or the shredder pad/camera verification path.
+local function v1149DropAutoScrapInventory()
+    local packages = ReplicatedStorage:FindFirstChild("Packages")
+    local index = packages and packages:FindFirstChild("_Index")
+    local knitPackage = index and index:FindFirstChild("sleitnick_knit@1.4.6")
+    local knit = knitPackage and knitPackage:FindFirstChild("knit")
+    local services = knit and knit:FindFirstChild("Services")
+    local carry = services and services:FindFirstChild("CarryInventoryService")
+    local rfFolder = carry and carry:FindFirstChild("RF")
+    local remote = rfFolder and rfFolder:FindFirstChild("DropInventory")
+    if not (remote and remote:IsA("RemoteFunction")) then
+        return false, "DropInventory remote unavailable"
+    end
+
+    local now = os.clock()
+    if S._dropInventoryBusy then
+        return false, "DropInventory request already running"
+    end
+    if S._dropInventoryLastAt and now - S._dropInventoryLastAt < 0.35 then
+        task.wait(0.36 - (now - S._dropInventoryLastAt))
+    end
+
+    S._dropInventoryBusy = true
+    S._dropInventoryLastAt = os.clock()
+    local ok, result = pcall(function()
+        return remote:InvokeServer()
+    end)
+    S._dropInventoryBusy = false
+    if not ok then
+        warn("[MiyuGUI][AutoScrap] DropInventory failed:", result)
+        return false, result
+    end
+    return result ~= false, result
+end
+
+-- Keep the original Drill/non-Auto-Scrap behavior. Auto Scrap gets its own
+-- transaction: successful teleport -> 1-second wait -> one full inventory drop.
+do
+    local previousDumpToShredderV1149 = S.autofarmDumpBagToShredder
+    function S.autofarmDumpBagToShredder(...)
+        if Autofarm.scrapSweep ~= true then
+            return previousDumpToShredderV1149(...)
+        end
+        if not Autofarm.enabled or not S.isDropInShredderMode() or not S.isBagFull() then
+            return 0
+        end
+        if Autofarm._scrapShredderDumpBusy then return 0 end
+
+        Autofarm._scrapShredderDumpBusy = true
+        Autofarm._scrapDumpStartedAt = os.clock()
+        local dumped = 0
+        local ok, err = xpcall(function()
+            local root = S.getRoot()
+            if root then Autofarm.resumePocketPos = root.Position end
+
+            if not S.findScrapShredderPart() then
+                S.notify("Auto Scrap", "ScrapShredder not found", 3)
+                return
+            end
+
+            local teleportCallOk, teleported = pcall(Teleport.teleportToNearestShredder)
+            if not teleportCallOk or teleported ~= true then
+                S.notify("Auto Scrap", "Shredder teleport failed — inventory not dropped", 4)
+                return
+            end
+
+            -- Camera may look frozen even though the character has teleported.
+            -- Trust the successful character teleport and allow the game one second
+            -- to settle before dropping the entire sack at the shredder.
+            task.wait(1)
+            local before = tonumber(S.getBagFillCount()) or 0
+            local dropOk, dropResult = v1149DropAutoScrapInventory()
+            if dropOk then
+                dumped = math.max(before, 1)
+                task.wait(0.20)
+                pcall(function()
+                    local update = Services.ToolService and Services.ToolService.Update
+                    if update and update.Fire then update:Fire({ "GetStoredItems" }) end
+                end)
+                task.wait(0.15)
+            else
+                S.notify("Auto Scrap", "Inventory drop failed: " .. tostring(dropResult), 4)
+                return
+            end
+
+            Money.trackedBagSize = S.getBagFillCount()
+            local left = S.getBagFillCount()
+            if left > 0 then
+                Autofarm._scrapWaitingForEmpty = true
+                Autofarm._scrapDumpRetryAt = 0
+                S.notify("Auto Scrap", "Drop sent — waiting for inventory update (" .. tostring(left) .. " still shown)", 3)
+                return
+            end
+
+            Autofarm._scrapWaitingForEmpty = false
+            task.wait(2)
+            if Autofarm.enabled and Autofarm.scrapSweep == true then
+                S.notify("Auto Scrap", "Sack empty — collecting again", 2)
+            end
+        end, debug.traceback)
+
+        Autofarm._scrapShredderDumpBusy = false
+        if not ok then
+            warn("[MiyuGUI][AutoScrap v1.1.49] shredder dump failed:", err)
+        end
+        return dumped
     end
 end
