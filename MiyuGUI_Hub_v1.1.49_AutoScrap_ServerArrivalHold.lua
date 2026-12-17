@@ -40,7 +40,7 @@ end
 local MiyuGUI = {
     placeId = 74507545904779,
     game = "Drill to Earth's Core",
-    version = "1.1.44",
+    version = "1.1.47",
     obsidian = "https://raw.githubusercontent.com/deividcomsono/Obsidian/main/",
 }
 
@@ -1217,7 +1217,7 @@ local Autofarm = {
     autoEquipBest = false, -- Pickaxe + Sword + Armor: better equip, equal/worse → sack
     oreUnderEnabled = false, -- Auto Ores
     oreUnderTypes = {}, -- Coal / Copper / Gold / ...
-    oreScanStuds = 10000, -- default Auto Mine scan distance (studs)
+    oreScanStuds = 5000, -- default Auto Mine scan distance (studs)
     oreUnderDepth = 11,
     breakDeathWormOres = true,
     enterDungeons = false,
@@ -1519,7 +1519,7 @@ local Keybinds = {
 
 local Upgrades = {
     autoBuy = false,
-    speed = 0.01, -- Auto Upgrade check / response interval (seconds)
+    speed = 0.001, -- Auto Upgrade check / response interval (seconds)
     busy = false,
     optionsVersion = 0,
     prioritySlots = {},
@@ -2854,7 +2854,8 @@ function S.attachMiyuGUIUiAdapter(Window, Library)
                         local increment = tonumber(opts.Increment) or 1
                         local rounding = 0
                         if increment < 1 then
-                            rounding = 1
+                            local decimalPart = tostring(increment):match("%.(%d+)")
+                            rounding = decimalPart and #decimalPart or 1
                         end
                         local element = {
                             Flag = opts.Flag,
@@ -9815,8 +9816,8 @@ end
 -- Auto Mine scans broadly, then chooses the nearest selected ore from the
 -- player's current position after each break (nearest-neighbour mining route).
 function S.getAutofarmOreHuntRange()
-    local scanStuds = tonumber(Autofarm.oreScanStuds) or 10000
-    return math.max(1, scanStuds)
+    local scanStuds = tonumber(Autofarm.oreScanStuds) or 5000
+    return math.clamp(scanStuds, 1, 5000)
 end
 
 function S.markOreSkip(ore, seconds)
@@ -11566,11 +11567,7 @@ function S.getDumpPadStandCFrame(part)
     if not dropCf then
         return nil
     end
-    -- The shredder mesh/hopper is tall and the normal 2.2-stud stand height
-    -- can put the avatar/camera inside its collision geometry. Stand clear
-    -- above the machine while keeping the same verified drop surface.
-    local standOffset = S.isScrapShredderTarget(part) and 7.0 or 2.2
-    local standY = dropCf.Position.Y + standOffset
+    local standY = dropCf.Position.Y + 2.2
     return CFrame.new(dropCf.Position.X, standY, dropCf.Position.Z), dropCf
 end
 
@@ -11595,7 +11592,6 @@ end
 function S.arriveAtDumpPad(part, label, opts)
     opts = type(opts) == "table" and opts or {}
     local force = opts.force == true
-    local exclusiveMovement = opts.exclusiveMovement == true
     local timeout = tonumber(opts.timeout) or 6
     local standCf, dropCf = S.getDumpPadStandCFrame(part)
     if not standCf or not dropCf then
@@ -11603,60 +11599,22 @@ function S.arriveAtDumpPad(part, label, opts)
         return false
     end
 
-    -- The normal hover/flight controller can keep writing the old cruise
-    -- position while the dump routine writes the shredder position. For an
-    -- exclusive dump arrival, release all old hold state and claim movement
-    -- until the character is confirmed on the pad.
     S.cancelAutofarmTween()
-    if exclusiveMovement then
-        S.releaseCharacterHold()
-        Autofarm._scrapProcessing = false
-        Autofarm.miningBusy = false
-        Autofarm._oreHuntMode = false
-        Autofarm._mineHoldPos = nil
-        Autofarm._mineLookAt = nil
-        Autofarm._holdPos = nil
-        Autofarm._holdLook = nil
-        Autofarm._gatePinY = standCf.Position.Y
-        Autofarm.moving = true
-    else
-        Autofarm.moving = false
-        Autofarm._gatePinY = standCf.Position.Y
-    end
-
+    Autofarm.moving = false
+    Autofarm._gatePinY = standCf.Position.Y
     S.ensureAutofarmAntiFall(true)
     S.lockAutofarmHover(true)
     pcall(function()
         S.requestStreamAround(dropCf.Position, 0.8)
     end)
 
-    local function finishMovementLock(arrived)
-        if exclusiveMovement then
-            Autofarm.moving = false
-            Autofarm._gatePinY = standCf.Position.Y
-            Autofarm._mineHoldPos = standCf.Position
-            Autofarm._mineLookAt = nil
-            local root = S.getRoot()
-            if root and arrived then
-                root.CFrame = standCf
-                root.AssemblyLinearVelocity = Vector3.zero
-                root.AssemblyAngularVelocity = Vector3.zero
-            end
-            -- Rebind the hover keeper after releasing exclusive movement; its
-            -- pin now matches the shredder pad rather than the old flight path.
-            S.lockAutofarmHover(true)
-        end
-    end
-
     local deadline = os.clock() + timeout
     local okStreak = 0
     while os.clock() < deadline do
         if not force and not Autofarm.enabled then
-            finishMovementLock(false)
             return false
         end
         if Autofarm._farmShuttingDown and not force then
-            finishMovementLock(false)
             return false
         end
 
@@ -11672,24 +11630,18 @@ function S.arriveAtDumpPad(part, label, opts)
             S.setAutofarmPlatformStand(true)
         end
 
+        task.wait(0.08)
         if S.isCharacterAtDumpPad(part, 10) then
             okStreak += 1
             if okStreak >= 3 then
-                finishMovementLock(true)
                 S.notify("Scrap Farm", tostring(label or "Pad") .. " OK — dumping", 2)
                 return true
             end
         else
             okStreak = 0
         end
-        if exclusiveMovement then
-            RunService.Heartbeat:Wait()
-        else
-            task.wait(0.08)
-        end
     end
 
-    finishMovementLock(false)
     S.notify("Scrap Farm", tostring(label or "Pad") .. " NOT reached — abort dump", 4)
     return false
 end
@@ -11744,55 +11696,12 @@ function S.dumpBagOntoPart(part, label, itemFilter, opts)
         Autofarm.resumePocketPos = root.Position
     end
 
-    -- Auto Scrap's outer transaction already performed an exclusive arrival.
-    -- Do not re-enter the normal arrival path here: it releases the exclusive
-    -- movement claim and lets the cruise controller pull the character away.
-    if opts.skipArrival == true then
-        if not S.isCharacterAtDumpPad(part, 12) then
-            S.notify("Scrap Farm", tostring(label or "Pad") .. " position lost before drop", 3)
-            return 0
-        end
-    elseif not S.arriveAtDumpPad(part, label, {
-        force = force,
-        timeout = force and 8 or 6,
-        exclusiveMovement = opts.exclusiveMovement == true,
-    }) then
+    if not S.arriveAtDumpPad(part, label, { force = force, timeout = force and 8 or 6 }) then
         return 0
     end
 
     local dropCf = S.getDumpPadDropCFrame(part)
     if not dropCf then
-        return 0
-    end
-
-    -- A local CFrame snap can become visible before the server has received the
-    -- character replication. Require a sustained, low-velocity arrival before
-    -- the first server-side bagDrop, and repeat a shorter check before each drop.
-    local function waitForStablePad(stableSeconds)
-        local stableSince = os.clock()
-        local lastPos = nil
-        while os.clock() - stableSince < stableSeconds do
-            local currentRoot = S.getRoot()
-            if not currentRoot or not S.isCharacterAtDumpPad(part, 8) then
-                return false
-            end
-            local pos = currentRoot.Position
-            if lastPos and (pos - lastPos).Magnitude > 1.25 then
-                stableSince = os.clock()
-            end
-            if currentRoot.AssemblyLinearVelocity.Magnitude > 3 then
-                stableSince = os.clock()
-                currentRoot.AssemblyLinearVelocity = Vector3.zero
-                currentRoot.AssemblyAngularVelocity = Vector3.zero
-            end
-            lastPos = pos
-            RunService.Heartbeat:Wait()
-        end
-        return S.isCharacterAtDumpPad(part, 8)
-    end
-
-    if not waitForStablePad(0.75) then
-        S.notify("Scrap Farm", tostring(label or "Pad") .. " arrival not replicated — dump cancelled", 4)
         return 0
     end
 
@@ -11822,22 +11731,12 @@ function S.dumpBagOntoPart(part, label, itemFilter, opts)
 
         -- Re-verify every drop. Lost pad = stop (don't void the rest of the bag).
         if not S.isCharacterAtDumpPad(part, 12) then
-            if not S.arriveAtDumpPad(part, label, {
-                force = force,
-                timeout = 3,
-                exclusiveMovement = opts.exclusiveMovement == true,
-            }) then
+            if not S.arriveAtDumpPad(part, label, { force = force, timeout = 3 }) then
                 S.notify("Scrap Farm", "Left " .. tostring(label) .. " — stopped dump", 3)
                 break
             end
         end
 
-        -- Do not release anything while the character is still settling or
-        -- another movement controller has pulled it away from the destination.
-        if not waitForStablePad(0.22) then
-            S.notify("Scrap Farm", tostring(label or "Pad") .. " moved before drop — stopping", 4)
-            break
-        end
         S.ensureItemBag()
         local beforeSet = S.snapshotItemsSet()
         S.bagDrop()
@@ -17352,7 +17251,7 @@ end
 
 -- Faster speed outruns StreamingEnabled harder — settle longer / shorter legs automatically.
 function S.getAutofarmSpeed()
-    return math.clamp(Autofarm.tweenSpeed or 1500, 80, 4000)
+    return math.clamp(tonumber(Autofarm.tweenSpeed) or 1500, 0, 5000)
 end
 
 function S.farmHoldReason()
@@ -18221,23 +18120,8 @@ function S.autofarmDumpBagToDrill()
     local function dropOnlyAtTrailer()
         if not atTrailer() then
             standAtTrailer()
-            task.wait(0.35)
+            task.wait(0.08)
         end
-        if not atTrailer() then
-            return false
-        end
-        -- Let the teleport settle before asking the server to release an item.
-        -- A short stable-position check prevents drops during residual movement.
-        for _ = 1, 3 do
-            local rootNow = S.getRoot()
-            if not rootNow or not atTrailer() then
-                return false
-            end
-            rootNow.AssemblyLinearVelocity = Vector3.zero
-            rootNow.AssemblyAngularVelocity = Vector3.zero
-            RunService.Heartbeat:Wait()
-        end
-        task.wait(0.3)
         if not atTrailer() then
             return false
         end
@@ -18419,7 +18303,7 @@ function S.autofarmDumpBagToShredder()
     pcall(function()
         local camera = Workspace.CurrentCamera
         local hum = S.getHumanoid()
-        if camera and (camera.CameraType == Enum.CameraType.Scriptable or not camera.CameraSubject
+        if Autofarm.scrapSweep ~= true and camera and (camera.CameraType == Enum.CameraType.Scriptable or not camera.CameraSubject
             or (camera.CameraSubject and not camera.CameraSubject.Parent)) then
             camera.CameraType = Enum.CameraType.Custom
             if hum then camera.CameraSubject = hum end
@@ -24338,7 +24222,7 @@ function S.scheduleAutoBuy(options, rollPreview)
     end
 
     -- The UI slider controls the actual response delay for fresh upgrade options.
-    local delaySeconds = math.clamp(tonumber(Upgrades.speed) or 0.01, 0.01, 1)
+    local delaySeconds = math.clamp(tonumber(Upgrades.speed) or 0.001, 0.001, 1)
 
     task.delay(delaySeconds, function()
         local uiOptions = S.getUpgradeOptionsFromUI()
@@ -24372,7 +24256,7 @@ function S.connectUpgradePoll()
             return
         end
 
-        if tick() - (State.lastUpgradePoll or 0) < math.clamp(tonumber(Upgrades.speed) or 0.01, 0.01, 1) then
+        if tick() - (State.lastUpgradePoll or 0) < math.clamp(tonumber(Upgrades.speed) or 0.001, 0.001, 1) then
             return
         end
         State.lastUpgradePoll = tick()
@@ -27208,13 +27092,13 @@ function S.buildAutofarmTab(Window)
     })
 
     FarmTab:CreateSlider({
-        Name = "Move Speed",
-        Range = { 200, 4000 },
-        Increment = 50,
-        CurrentValue = Autofarm.tweenSpeed,
+        Name = "Auto Mine Fly/Tween Speed",
+        Range = { 0, 5000 },
+        Increment = 1,
+        CurrentValue = Autofarm.tweenSpeed or 1500,
         Flag = "miyugui_autofarm_move_speed",
         Callback = function(value)
-            Autofarm.tweenSpeed = math.clamp(tonumber(value) or 1500, 80, 4000)
+            Autofarm.tweenSpeed = math.clamp(tonumber(value) or 1500, 0, 5000)
         end,
     })
 
@@ -28604,12 +28488,12 @@ function S.buildAutoBuyTab(Window)
     })
     BuyTab:CreateSlider({
         Name = "Auto Upgrade Speed (seconds)",
-        Range = { 0.01, 1 },
-        Increment = 0.01,
-        CurrentValue = Upgrades.speed or 0.01,
+        Range = { 0.001, 1 },
+        Increment = 0.001,
+        CurrentValue = Upgrades.speed or 0.001,
         Flag = "terra_auto_upgrade_speed",
         Callback = function(value)
-            Upgrades.speed = math.clamp(tonumber(value) or 0.01, 0.01, 1)
+            Upgrades.speed = math.clamp(tonumber(value) or 0.001, 0.001, 1)
         end,
     })
     BuyTab:CreateToggle({
@@ -35011,36 +34895,20 @@ function S.autofarmDumpBagToShredder()
             return
         end
 
-        -- Do not call Teleport.teleportToNearestShredder() here: that helper
-        -- starts an asynchronous station-teleport worker and returns immediately.
-        -- Auto Scrap could begin its dump while that worker was still resolving
-        -- the station, allowing the farm movement/camera helpers to win the race.
-        -- Snap the actual character root onto the verified ScrapShredder pad and
-        -- wait until the root is physically there before starting any drop.
-        S.cancelAutofarmTween()
-        Autofarm.moving = false
-        Autofarm._gatePinY = nil
-        pcall(function()
-            S.restoreCameraAim({ token = false, cameraType = Enum.CameraType.Custom })
-        end)
+        -- Use the exact same Shredder teleport action as Teleportation > Quick Teleports.
+        if isAutoScrap then
+            pcall(function() Teleport.teleportToNearestShredder() end)
+            task.wait(0.35)
+        else
+            local currentRoot = S.getRoot()
+            local nearestCF = currentRoot and DrillTeleportModule.getNearestShredderCollector(nil, currentRoot.Position, 5000)
+            if nearestCF then
+                Teleport.teleportPlayerSafely(CFrame.new(nearestCF.Position))
+                task.wait(0.25)
+            end
+        end
 
         shredder = S.findScrapShredderPart() or shredder
-        local reachedShredder = S.arriveAtDumpPad(
-            shredder,
-            "Shredder",
-            { force = false, timeout = 8, exclusiveMovement = true }
-        )
-        if not reachedShredder then
-            S.notify("Auto Scrap", "Could not move character onto the shredder — dump cancelled", 4)
-            return
-        end
-
-        -- Confirm the live HumanoidRootPart, not the camera, is at the pad.
-        local arrivedRoot = S.getRoot()
-        if not arrivedRoot or not S.isCharacterAtDumpPad(shredder, 12) then
-            S.notify("Auto Scrap", "Character did not reach the shredder — dump cancelled", 4)
-            return
-        end
         S.notify("Auto Scrap", "Inventory full — shredding", 2)
         -- The first dump is only entered after a full-inventory check. If the game
         -- leaves a few items behind, finish the same dump transaction before resuming.
@@ -35048,10 +34916,7 @@ function S.autofarmDumpBagToShredder()
         for attempt = 1, 12 do
             if S.getBagFillCount() <= 0 then break end
             local before = S.getBagFillCount()
-            local n = S.dumpBagOntoPart(shredder, "Shredder", nil, {
-                skipArrival = true,
-                exclusiveMovement = true,
-            }) or 0
+            local n = S.dumpBagOntoPart(shredder, "Shredder", nil, {}) or 0
             dumped += n
             task.wait(0.15)
             local after = S.getBagFillCount()
@@ -35065,21 +34930,7 @@ function S.autofarmDumpBagToShredder()
             end
         end
 
-        -- Keep the character pinned at the shredder while the transaction
-        -- settles. Clearing this pin here lets the route/flight controller
-        -- reclaim movement and can send the player toward the void.
-        local shredderStand = S.getDumpPadStandCFrame(shredder)
-        if shredderStand then
-            Autofarm._gatePinY = shredderStand.Position.Y
-            Autofarm._mineHoldPos = shredderStand.Position
-            Autofarm._mineLookAt = nil
-            local holdRoot = S.getRoot()
-            if holdRoot then
-                holdRoot.CFrame = shredderStand
-                holdRoot.AssemblyLinearVelocity = Vector3.zero
-                holdRoot.AssemblyAngularVelocity = Vector3.zero
-            end
-        end
+        Autofarm._gatePinY = nil
         Money.trackedBagSize = S.getBagFillCount()
         local left = S.getBagFillCount()
         if left > 0 then
@@ -35116,14 +34967,10 @@ function S.autofarmDumpBagToShredder()
     pcall(function()
         local camera = Workspace.CurrentCamera
         local hum = S.getHumanoid()
-        if camera then
-            -- Auto Scrap must never leave a camera-only/scriptable view behind.
+        if Autofarm.scrapSweep ~= true and camera and (camera.CameraType == Enum.CameraType.Scriptable or not camera.CameraSubject
+            or (camera.CameraSubject and not camera.CameraSubject.Parent)) then
             camera.CameraType = Enum.CameraType.Custom
             if hum then camera.CameraSubject = hum end
-        end
-        local rootNow = S.getRoot()
-        if rootNow and rootNow.Parent then
-            rootNow.Anchored = false
         end
     end)
     Autofarm._scrapShredderDumpBusy = false
@@ -35391,7 +35238,7 @@ function S.pickupInGame(item)
     -- a Scriptable camera if Auto Scrap's own pickup path left it that way.
     if ok then
         local cam = Workspace.CurrentCamera
-        if cam and cam.CameraType == Enum.CameraType.Scriptable then
+        if Autofarm.scrapSweep ~= true and cam and cam.CameraType == Enum.CameraType.Scriptable then
             local hum = S.getHumanoid()
             if hum then
                 pcall(function()
@@ -35658,9 +35505,7 @@ function S.runScrapFarmCycle(...)
                 else
                     local pad = S.findScrapShredderPart()
                     if pad and Autofarm.enabled then
-                        pcall(S.dumpBagOntoPart, pad, "Shredder", nil, {
-                            exclusiveMovement = true,
-                        })
+                        pcall(S.dumpBagOntoPart, pad, "Shredder", nil, {})
                     end
                 end
                 if S.getBagFillCount() <= 0 then
@@ -36614,7 +36459,7 @@ do
         S.setAutofarmPlatformStand(true)
         S.lockAutofarmHover(true) -- hover/anti-fall handlers yield while moving=true
 
-        local speed = math.clamp(tonumber(S.getAutofarmSpeed()) or 1500, 80, 4000)
+        local speed = math.clamp(tonumber(S.getAutofarmSpeed()) or 1500, 0, 5000)
         local function flySegment(goal)
             root = S.getRoot()
             if not root then return false end
@@ -36623,6 +36468,12 @@ do
             local distance = delta.Magnitude
             if distance <= 1 then return true end
             local direction = delta.Unit
+            if speed <= 0 then
+                root.CFrame = CFrame.lookAt(goal, goal + direction)
+                root.AssemblyLinearVelocity = Vector3.zero
+                root.AssemblyAngularVelocity = Vector3.zero
+                return true
+            end
             local duration = distance / speed
             local elapsed = 0
             while elapsed < duration do
@@ -36997,7 +36848,7 @@ do
         if not Upgrades.autoBuy then return end
         Upgrades._scheduleGen += 1
         local token = Upgrades._scheduleGen
-        local delaySeconds = math.clamp(tonumber(Upgrades.speed) or 0.01, 0.01, 1)
+        local delaySeconds = math.clamp(tonumber(Upgrades.speed) or 0.001, 0.001, 1)
         task.delay(delaySeconds, function()
             if token ~= Upgrades._scheduleGen or not Upgrades.autoBuy then return end
             local current = S.getUpgradeOptionsFromUI()
@@ -37033,7 +36884,7 @@ do
                 Upgrades.optionsFetchPending = false
                 Upgrades._fetchSince = 0
             end
-            local interval = math.clamp(tonumber(Upgrades.speed) or 0.01, 0.01, 1)
+            local interval = math.clamp(tonumber(Upgrades.speed) or 0.001, 0.001, 1)
             if now - (State.lastUpgradePoll or 0) < interval then return end
             State.lastUpgradePoll = now
             if Upgrades.busy then return end
@@ -37065,25 +36916,130 @@ end
 
 
 -- ===================================================================
--- Auto Scrap hotfix: keep shredder drop movement exclusive and consume lap wraps.
+-- MiyuGUI v1.1.48 requested fixes
+-- 1) Auto Mine: nearest SELECTED ore/gem within 450 studs wins immediately.
+-- 2) Auto Scrap: synchronously teleport the character root to the shredder;
+--    do not run camera recovery while Auto Scrap is active.
 -- ===================================================================
--- If a 0–100 km wrap is pending, consume it before any loot/mining early-return.
--- The glide already placed the character at distance 0; leaving this flag pending
--- lets subsequent cycles repeatedly take other branches and starve the route loop.
-S._miyuAutoScrapOrigRunAutofarmCycle = S._miyuAutoScrapOrigRunAutofarmCycle or S.runAutofarmCycle
-function S.runAutofarmCycle(...)
-    if Autofarm.scrapSweep == true and Autofarm._pendingMapWrap == true
-        and not Autofarm._scrapShredderDumpBusy then
-        Autofarm._pendingMapWrap = false
-        Autofarm.distance = 0
+
+S.AutoOres = S.AutoOres or {}
+S.AutoOres.nearestFirst = true
+S.AutoOres.nearbyTeleportRange = 450
+S.AutoOres.nearestScanInterval = 0.06
+Autofarm.tweenSpeed = math.clamp(tonumber(Autofarm.tweenSpeed) or 1500, 0, 5000)
+
+do
+    local lastFind = S.findOreForAutofarm
+    function S.findOreForAutofarm()
+        if Autofarm.oreUnderEnabled ~= true then
+            return lastFind()
+        end
+        local selected = S.getAutofarmActiveOreTypes()
+        if type(selected) ~= "table" or #selected == 0 then return nil end
+        if Autofarm._scrapProcessing or Autofarm._scrapFlushing or Autofarm.miningBusy
+            or tick() < (Autofarm.suppressChestOreStopUntil or 0) then
+            return nil
+        end
         local root = S.getRoot()
-        if root then
-            root.AssemblyLinearVelocity = Vector3.zero
-            root.AssemblyAngularVelocity = Vector3.zero
+        if not root then return nil end
+        local origin, now = root.Position, tick()
+        local cache = Autofarm._nearestOreWorldScan
+        if cache and cache.ore and cache.ore.Parent
+            and now - (cache.at or 0) <= S.AutoOres.nearestScanInterval
+            and cache.origin and (origin - cache.origin).Magnitude <= 8
+            and S.oreMatchesAutofarmSelection(cache.ore)
+            and not S.isOreSkipped(cache.ore)
+            and S.isOreStillMineable(cache.ore) then
+            local cachedPos = S.getOreWorldPosition(cache.ore) or cache.pos
+            if cachedPos and (cachedPos - origin).Magnitude <= S.AutoOres.nearbyTeleportRange then
+                return cache.ore, cachedPos
+            end
+        end
+        local best, bestPos, bestDistance = nil, nil, S.AutoOres.nearbyTeleportRange
+        S.forEachWorldOreNode(function(ore)
+            if not ore or not ore.Parent or S.isOreSkipped(ore)
+                or not S.oreMatchesAutofarmSelection(ore)
+                or not S.isOreStillMineable(ore) then return end
+            local pos = S.getOreWorldPosition(ore)
+            if not pos or not S.isSaneOrePos(pos) then return end
+            local distance = (pos - origin).Magnitude
+            if distance <= S.AutoOres.nearbyTeleportRange and distance < bestDistance then
+                best, bestPos, bestDistance = ore, pos, distance
+            end
+        end)
+        Autofarm._nearestOreWorldScan = { at = now, origin = origin, ore = best, pos = bestPos }
+        -- Nearby 450-stud check is an extra fast path. If nothing qualifies,
+        -- preserve the original broad (5,000-stud) Auto Mine finder/route.
+        if best then
+            return best, bestPos
+        end
+        return lastFind()
+    end
+end
+
+-- autofarmVisitOre already moves HumanoidRootPart directly to the stand point;
+-- this path intentionally performs no camera positioning or camera recovery.
+
+-- Replace the previous asynchronous station teleport with a synchronous
+-- HumanoidRootPart teleport, so Auto Scrap cannot begin dumping before the
+-- player's character has actually arrived.
+function Teleport.teleportToNearestShredder()
+    local root = S.getRoot()
+    if not root then return false end
+    local collectorCF = DrillTeleportModule.getNearestShredderCollector(nil, root.Position, 5000)
+    if not collectorCF or not collectorCF.Position then return false end
+    local destination = CFrame.new(collectorCF.Position + Vector3.new(0, 4.5, 0))
+    local moved = Teleport.teleportPlayerSafely(destination)
+    if moved then
+        local checkRoot = S.getRoot()
+        if checkRoot then
+            checkRoot.AssemblyLinearVelocity = Vector3.zero
+            checkRoot.AssemblyAngularVelocity = Vector3.zero
         end
     end
-    return S._miyuAutoScrapOrigRunAutofarmCycle(...)
+    return moved == true
 end
 
 
--- v1.1.48: shredder camera clearance + drill drop settling guard.
+
+-- Auto Mine controller path: its own selected-ore collector and visit wrapper
+-- bypass the general route finder, so apply the same 450-stud nearest-first rule
+-- to those entry points as well.
+do
+    local AO = S.AutoOres
+    local previousCollect = S.collectAutofarmSelectedOres
+    function S.collectAutofarmSelectedOres(range)
+        -- Keep the normal scan range (5,000 studs by default) intact.
+        -- The 450-stud threshold is used only by the nearby instant-teleport path.
+        return previousCollect(range)
+    end
+
+    local previousVisit = S.autofarmVisitOre
+    function S.autofarmVisitOre(ore, knownPos)
+        if not (AO and AO.owned and AO._controllerActive and Autofarm.oreUnderEnabled == true) then
+            return previousVisit(ore, knownPos)
+        end
+        if not ore or not ore.Parent or not S.isOreStillMineable(ore)
+            or not S.oreMatchesAutofarmSelection(ore) then
+            return false
+        end
+        local root = S.getRoot()
+        local orePos = knownPos or S.getOreWorldPosition(ore)
+        if not root or not orePos then return false end
+        local distance = (orePos - root.Position).Magnitude
+        if distance > S.AutoOres.nearbyTeleportRange then
+            -- Outside the nearby radius, retain the original Auto Mine travel behavior.
+            return previousVisit(ore, orePos)
+        end
+        local standPos = S.getOreUnderPosition(ore, Autofarm.oreUnderDepth or 11)
+            or S.getUnderStandPosition(orePos, Autofarm.oreUnderDepth or 11)
+        if not standPos or not S.isSaneOrePos(standPos) then return false end
+
+        -- Nearby target: character-only CFrame, no camera movement or tween delay.
+        local facing = S.safeLookAt(standPos, orePos)
+        root.CFrame = facing or CFrame.new(standPos)
+        root.AssemblyLinearVelocity = Vector3.zero
+        root.AssemblyAngularVelocity = Vector3.zero
+        return previousVisit(ore, orePos)
+    end
+end
