@@ -36916,7 +36916,7 @@ end
 
 
 -- ===================================================================
--- MiyuGUI v1.1.49 requested fixes
+-- MiyuGUI v1.1.50 requested fixes
 -- 1) Auto Mine: nearest SELECTED ore/gem within 450 studs wins immediately.
 -- 2) Auto Scrap: synchronously teleport the character root to the shredder;
 --    do not run camera recovery while Auto Scrap is active.
@@ -37046,7 +37046,7 @@ end
 
 
 -- ===================================================================
--- MiyuGUI v1.1.49 requested fixes
+-- MiyuGUI v1.1.50 requested fixes
 -- 1) Auto Mine: within 450 studs, bypass every flight wrapper and call the
 --    original under-ore mining routine only after a direct character teleport.
 --    The normal 5,000-stud scan is not modified.
@@ -37057,25 +37057,53 @@ end
 
 do
     local AO = S.AutoOres or {}
-    local previousVisitV1149 = S.autofarmVisitOre
-    local originalMiningVisitV1149 = S._v1137Previous_autofarmVisitOre
+    local previousVisitV1150 = S.autofarmVisitOre
+    local originalMiningVisitV1150 = S._v1137Previous_autofarmVisitOre
+    local previousCollectV1150 = S.collectAutofarmSelectedOres
+
+    -- Preserve the configured broad scan (normally 5,000 horizontal studs),
+    -- but sort the entries inside a true 3D 450-stud sphere ahead of all others.
+    -- The nearby radius is therefore a sphere around the character, not an XZ disk.
+    function S.collectAutofarmSelectedOres(range)
+        local entries = previousCollectV1150(range)
+        local root = S.getRoot()
+        if not root or type(entries) ~= "table" then return entries end
+        local origin = root.Position
+        local radius = AO.nearbyTeleportRange or 450
+        for _, entry in ipairs(entries) do
+            local pos = entry.pos or (entry.ore and S.getOreWorldPosition(entry.ore))
+            entry._miyuDistance3D = pos and (pos - origin).Magnitude or math.huge
+            entry._miyuNearbySphere = entry._miyuDistance3D <= radius
+        end
+        table.sort(entries, function(a, b)
+            if a._miyuNearbySphere ~= b._miyuNearbySphere then
+                return a._miyuNearbySphere == true
+            end
+            if a._miyuNearbySphere then
+                return a._miyuDistance3D < b._miyuDistance3D
+            end
+            return (tonumber(a.dist) or math.huge) < (tonumber(b.dist) or math.huge)
+        end)
+        return entries
+    end
 
     function S.autofarmVisitOre(ore, knownPos)
         if not ore or not ore.Parent or not S.isOreStillMineable(ore)
             or not S.oreMatchesAutofarmSelection(ore) then
-            return previousVisitV1149(ore, knownPos)
+            return previousVisitV1150(ore, knownPos)
         end
 
         local root = S.getRoot()
         local orePos = knownPos or S.getOreWorldPosition(ore)
-        if not root or not orePos or not (AO.owned == true) then
-            return previousVisitV1149(ore, knownPos)
+        if not root or not orePos then
+            return previousVisitV1150(ore, knownPos)
         end
 
-        local distance = (orePos - root.Position).Magnitude
-        if distance > (AO.nearbyTeleportRange or 450) then
-            -- Keep the established flight path for every target outside 450 studs.
-            return previousVisitV1149(ore, orePos)
+        -- Full XYZ Euclidean distance: vertical separation counts toward 450.
+        local distance3D = (orePos - root.Position).Magnitude
+        if distance3D > (AO.nearbyTeleportRange or 450) then
+            -- Outside the 3D sphere, preserve the original 5,000-stud scan/travel.
+            return previousVisitV1150(ore, orePos)
         end
 
         if S.isBagFull() or AO._dumpBusy then return false end
@@ -37083,23 +37111,21 @@ do
             or S.getUnderStandPosition(orePos, Autofarm.oreUnderDepth or 11)
         if not standPos or not S.isSaneOrePos(standPos) then return false end
 
-        -- Cancel any in-flight movement and teleport the avatar root directly.
+        -- Hard-bypass all Auto Mine flight/tween wrappers for nearby sphere targets.
         pcall(S.cancelAutofarmTween)
         Autofarm.moving = false
         root = S.getRoot()
         if not root then return false end
         root.Anchored = false
-        local targetCF = S.safeLookAt(standPos, orePos) or CFrame.new(standPos)
-        root.CFrame = targetCF
+        root.CFrame = S.safeLookAt(standPos, orePos) or CFrame.new(standPos)
         root.AssemblyLinearVelocity = Vector3.zero
         root.AssemblyAngularVelocity = Vector3.zero
 
-        -- Critical: call the original mining routine, not the layered wrappers
-        -- that can start a flight/tween toward this already-nearby ore.
-        if type(originalMiningVisitV1149) == "function" then
-            return originalMiningVisitV1149(ore, orePos)
+        -- Invoke the pre-flight core miner directly; it mines from this position.
+        if type(originalMiningVisitV1150) == "function" then
+            return originalMiningVisitV1150(ore, orePos)
         end
-        return previousVisitV1149(ore, orePos)
+        return previousVisitV1150(ore, orePos)
     end
 end
 
@@ -37138,6 +37164,37 @@ local function v1149DropAutoScrapInventory()
         return false, result
     end
     return result ~= false, result
+end
+
+-- When the game's shredder abort notification is emitted, immediately send
+-- DropInventory without checking player position, camera state, or shredder reach.
+-- This intentionally overrides the misleading "bag safe" abort path because
+-- the user reports the dropped contents still route into the shredder.
+do
+    local previousNotifyV1150 = S.notify
+    function S.notify(title, message, duration)
+        local result = previousNotifyV1150(title, message, duration)
+        local text = tostring(message or "")
+        if tostring(title or ""):find("Scrap Farm", 1, true)
+            and text:find("Shredder dump aborted", 1, true)
+            and Autofarm.scrapSweep == true
+            and not Autofarm._scrapAbortImmediateDropBusy then
+            Autofarm._scrapAbortImmediateDropBusy = true
+            task.spawn(function()
+                -- Bypass the ordinary DropInventory cooldown: this is the
+                -- immediate follow-up to the abort notification itself.
+                local oldLastAt = S._dropInventoryLastAt
+                S._dropInventoryLastAt = nil
+                local ok, err = v1149DropAutoScrapInventory()
+                S._dropInventoryLastAt = oldLastAt
+                if not ok then
+                    warn("[MiyuGUI][AutoScrap] Immediate abort-notification drop failed:", err)
+                end
+                Autofarm._scrapAbortImmediateDropBusy = false
+            end)
+        end
+        return result
+    end
 end
 
 -- Keep the original Drill/non-Auto-Scrap behavior. Auto Scrap gets its own
@@ -37208,8 +37265,16 @@ do
 
         Autofarm._scrapShredderDumpBusy = false
         if not ok then
-            warn("[MiyuGUI][AutoScrap v1.1.49] shredder dump failed:", err)
+            warn("[MiyuGUI][AutoScrap v1.1.50] shredder dump failed:", err)
         end
         return dumped
     end
 end
+
+
+-- v1.1.50 final guarantees:
+-- * Nearby ore selection is a true 3D sphere (XYZ Magnitude <= 450).
+-- * Nearby targets bypass all flight wrappers and enter the core miner directly.
+-- * The original broad scan range remains unchanged (5,000 studs).
+-- * "Shredder dump aborted" notification immediately invokes DropInventory
+--   without a player-position, camera, or shredder-reach check.
