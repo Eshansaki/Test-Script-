@@ -28354,75 +28354,189 @@ end
 
 
 -- ===================================================================
--- Auto Kings: scan each mineshaft for Kings Pickaxe only.
--- This feature is independent of Auto Chests and never opens chests.
+-- Auto Kings: physically visit and scan the interior of every detected
+-- mineshaft. Loot is inspected throughout the shaft; Kings Pickaxe has
+-- priority. This feature never opens chests and is independent of farming.
 -- ===================================================================
-S.AutoKings = S.AutoKings or { enabled = false, busy = false, scanned = {}, scanDelay = 1.25 }
+S.AutoKings = S.AutoKings or { enabled = false, busy = false, scanned = {}, scanDelay = 0.35 }
 
 function S.autoKingsIsTarget(item)
     if not item or not item.Parent then return false end
-    local id = tostring(item:GetAttribute("ItemDatabaseId") or item:GetAttribute("DatabaseId") or "")
-    local display = tostring(item:GetAttribute("DisplayName") or "")
-    local blob = (tostring(item.Name) .. " " .. id .. " " .. display):lower()
+    local values = {
+        tostring(item.Name or ""),
+        tostring(item:GetAttribute("ItemDatabaseId") or ""),
+        tostring(item:GetAttribute("DatabaseId") or ""),
+        tostring(item:GetAttribute("DisplayName") or ""),
+        tostring(item:GetAttribute("ItemId") or ""),
+    }
+    local blob = table.concat(values, " "):lower():gsub("[%s%-]", "_")
     return blob:find("pickaxe_kings", 1, true) ~= nil
         or blob:find("kings_pickaxe", 1, true) ~= nil
-        or blob:find("king's pickaxe", 1, true) ~= nil
-        or blob:find("kings pickaxe", 1, true) ~= nil
+        or blob:find("king's_pickaxe", 1, true) ~= nil
+        or blob:find("kingspickaxe", 1, true) ~= nil
 end
 
 function S.autoKingsSaveFoundGear()
-    local ok, choices = pcall(function()
-        local rf = game:GetService("ReplicatedStorage").Packages._Index["sleitnick_knit@1.4.6"].knit.Services.PlayerService.RF
-        return rf.GetSaveGearChoices:InvokeServer()
-    end)
-    if not ok or type(choices) ~= "table" then
-        return false, "Could not read available gear for saving"
-    end
-    local payload, total = {}, 0
-    for _, item in pairs(choices.Items or {}) do
-        local id = tostring(item.Id or "")
-        local name = tostring(item.Name or "")
-        local count = math.max(0, math.floor(tonumber(item.Count) or 0))
-        local low = (id .. " " .. name):lower()
-        if count > 0 and (low:find("pickaxe_kings", 1, true) or low:find("kings pickaxe", 1, true) or low:find("king's pickaxe", 1, true)) then
-            payload[id] = count
-            total += count
+    -- Same SaveGear server operation used by World > Save Selected Gear Anywhere,
+    -- but build the payload automatically so the user never has to select it.
+    local lastWhy = "Kings Pickaxe is not yet available in Save Gear"
+    for attempt = 1, 4 do
+        local ok, choices = pcall(function()
+            local rf = game:GetService("ReplicatedStorage").Packages._Index["sleitnick_knit@1.4.6"].knit.Services.PlayerService.RF
+            return rf.GetSaveGearChoices:InvokeServer()
+        end)
+        if ok and type(choices) == "table" then
+            local payload, total = {}, 0
+            for _, item in pairs(choices.Items or {}) do
+                local id = tostring(item.Id or "")
+                local name = tostring(item.Name or "")
+                local count = math.max(0, math.floor(tonumber(item.Count) or 0))
+                local key = (id .. " " .. name):lower():gsub("[%s%-]", "_")
+                local isKings = key:find("pickaxe_kings", 1, true)
+                    or key:find("kings_pickaxe", 1, true)
+                    or key:find("king's_pickaxe", 1, true)
+                    or key:find("kingspickaxe", 1, true)
+                if id ~= "" and count > 0 and isKings then
+                    payload[id] = count
+                    total += count
+                end
+            end
+            if total > 0 then
+                local limit = math.max(0, math.floor(tonumber(choices.Limit) or 9))
+                if total > limit then
+                    return false, "Kings Pickaxe exceeds the available gear-save slot limit"
+                end
+                local saved, result = pcall(function()
+                    local rf = game:GetService("ReplicatedStorage").Packages._Index["sleitnick_knit@1.4.6"].knit.Services.PlayerService.RF
+                    return rf.SaveGear:InvokeServer(payload)
+                end)
+                if saved and result == true then return true, "Saved" end
+                lastWhy = saved and ("SaveGear returned " .. tostring(result)) or tostring(result)
+            end
+        else
+            lastWhy = "Could not read available gear for saving: " .. tostring(choices)
         end
+        if attempt < 4 then task.wait(0.65) end
     end
-    if total <= 0 then return false, "Kings Pickaxe was collected, but is not yet available in Save Gear" end
-    local limit = math.max(0, math.floor(tonumber(choices.Limit) or 9))
-    if total > limit then return false, "Kings Pickaxe exceeds the available gear-save slot limit" end
-    local saved, result = pcall(function()
-        local rf = game:GetService("ReplicatedStorage").Packages._Index["sleitnick_knit@1.4.6"].knit.Services.PlayerService.RF
-        return rf.SaveGear:InvokeServer(payload)
-    end)
-    return saved and result == true, saved and tostring(result) or tostring(result)
+    return false, lastWhy
 end
 
-function S.autoKingsFindLootInMine(mine)
-    local candidates, seen = {}, {}
-    local entrance = S.getMineEntranceWorldPos(mine)
-    local heading = S.getMineExploreHeading(mine)
-    heading = heading or S.getAutofarmAxisVector()
-    local origin = entrance
-    if not origin then return candidates end
-    local function inMineCorridor(pos)
-        local rel = pos - origin
-        local along = rel:Dot(heading)
-        local lateral = (rel - heading * along).Magnitude
-        return along >= -100 and along <= 5200 and lateral <= 650
-    end
-    S.forEachWorldLootItem(function(item)
-        if item and item.Parent and not seen[item] and S.autoKingsIsTarget(item) then
+function S.autoKingsMineLength(mine, heading)
+    local fallback = 5200
+    local ok, cf, size = pcall(function() return mine:GetBoundingBox() end)
+    if not ok or not cf or not size then return fallback end
+    local projected = math.abs(heading:Dot(cf.RightVector)) * size.X
+        + math.abs(heading:Dot(cf.LookVector)) * size.Z
+    return math.clamp(math.max(projected + 250, 5200), 5200, 8000)
+end
+
+function S.autoKingsCollectMineLoot(mine, origin, heading, maxAlong, probePos)
+    local seen, allLoot, kings = {}, {}, {}
+    local itemsFolder = Workspace:FindFirstChild("Items")
+    if not itemsFolder then return allLoot, kings end
+    local lateralLimit = 650
+    for _, item in ipairs(itemsFolder:GetChildren()) do
+        if item and item.Parent and not seen[item] then
             seen[item] = true
             local pos = S.getItemPosition(item)
-            if pos and inMineCorridor(pos) then
-                candidates[#candidates + 1] = { item = item, dist = (pos - origin).Magnitude }
+            if pos then
+                local rel = pos - origin
+                local along = rel:Dot(heading)
+                local lateral = (rel - heading * along).Magnitude
+                if along >= -100 and along <= maxAlong + 150 and lateral <= lateralLimit then
+                    allLoot[#allLoot + 1] = item
+                    if S.autoKingsIsTarget(item) then
+                        kings[#kings + 1] = { item = item, dist = (pos - probePos).Magnitude, along = along }
+                    end
+                end
             end
         end
+    end
+    table.sort(kings, function(a, b) return a.dist < b.dist end)
+    return allLoot, kings
+end
+
+function S.autoKingsEquipFoundPickaxe()
+    local tool = S.findToolInInventory(function(candidate)
+        local name = (tostring(candidate.Name or "") .. " " .. tostring(candidate:GetAttribute("DisplayName") or "")):lower()
+        return name:find("pickaxe", 1, true) and (name:find("kings", 1, true) or name:find("king's", 1, true))
     end)
-    table.sort(candidates, function(a,b) return a.dist < b.dist end)
-    return candidates
+    if not tool then
+        return false
+    end
+    local ok = pcall(function() S.callEquipTool(tool) end)
+    if not ok then return false end
+    local deadline = os.clock() + 2.5
+    while os.clock() < deadline do
+        local equipped = S.getEquippedTool()
+        if equipped == tool or (equipped and S.autoKingsIsTarget(equipped)) then
+            return true
+        end
+        task.wait(0.1)
+    end
+    return false
+end
+
+function S.autoKingsScanMineInterior(mine, active)
+    local origin = S.getMineEntranceWorldPos(mine)
+    local entranceCF = S.getMineEntranceCFrame(mine)
+    if not origin or not entranceCF then return nil, "Mineshaft entrance unavailable" end
+    local heading = S.getMineExploreHeading(mine) or S.getAutofarmAxisVector()
+    if not heading or heading.Magnitude < 0.01 then return nil, "Mineshaft direction unavailable" end
+    heading = Vector3.new(heading.X, 0, heading.Z).Unit
+    local length = S.autoKingsMineLength(mine, heading)
+    local stepStuds = 160
+    local root = S.getRoot()
+    if not root then return nil, "Character root unavailable" end
+    local allSeen, kingsSeen = {}, {}
+
+    -- Enter each shaft and physically teleport through its interior in short
+    -- sections. Request streaming only after moving to each section so its loot
+    -- instances become available to the client before the scan at that point.
+    local steps = math.ceil(length / stepStuds)
+    for step = 0, steps do
+        if not active() then return nil, "Stopped" end
+        if not mine.Parent then return nil, "Mineshaft despawned" end
+        local along = math.min(step * stepStuds, length)
+        local probe = origin + heading * along
+        local y = entranceCF.Position.Y
+        local groundY = nil
+        pcall(function() groundY = S.getGroundY(probe) end)
+        if type(groundY) == "number" and math.abs(groundY - y) < 180 then
+            y = groundY + 4
+        end
+        local destination = Vector3.new(probe.X, y, probe.Z)
+        root = S.getRoot()
+        if not root then return nil, "Character root unavailable" end
+        root.Anchored = false
+        root.CFrame = CFrame.lookAt(destination, destination + heading)
+        root.AssemblyLinearVelocity = Vector3.zero
+        root.AssemblyAngularVelocity = Vector3.zero
+        pcall(function() S.requestStreamAround(destination, 1.0) end)
+        task.wait(0.18)
+
+        local loot, kings = S.autoKingsCollectMineLoot(mine, origin, heading, length, destination)
+        for _, item in ipairs(loot) do allSeen[item] = true end
+        for _, entry in ipairs(kings) do
+            if entry.item and entry.item.Parent and not kingsSeen[entry.item] then
+                kingsSeen[entry.item] = true
+            end
+        end
+        local nearest
+        local nearestDist = math.huge
+        for item in pairs(kingsSeen) do
+            local pos = S.getItemPosition(item)
+            if item.Parent and pos then
+                local d = (pos - destination).Magnitude
+                if d < nearestDist then nearest, nearestDist = item, d end
+            end
+        end
+        if nearest then
+            return nearest, string.format("Scanned %d loot item(s) before finding Kings Pickaxe", (function() local n=0 for _ in pairs(allSeen) do n+=1 end return n end)())
+        end
+        task.wait(0.03)
+    end
+    return nil, string.format("Interior scan complete (%d loot item(s))", (function() local n=0 for _ in pairs(allSeen) do n+=1 end return n end)())
 end
 
 function S.runAutoKings()
@@ -28437,78 +28551,60 @@ function S.runAutoKings()
         local ordered = {}
         for _, entry in ipairs(mines or {}) do
             local mine = entry.obj or entry
-            if mine and mine.Parent and S.isMineRoot(mine) then
-                ordered[#ordered + 1] = mine
-            end
+            if mine and mine.Parent and S.isMineRoot(mine) then ordered[#ordered + 1] = mine end
         end
         if #ordered == 0 then
             S.notify("Auto Kings", "No mineshafts detected by Teleportation", 5)
             return
         end
-        S.notify("Auto Kings", "Found " .. #ordered .. " mineshaft(s). Starting scan.", 4)
+        S.notify("Auto Kings", "Detected " .. #ordered .. " mineshaft(s). Visiting and scanning each interior.", 5)
+
         for index, mine in ipairs(ordered) do
             if not active() then break end
             if mine.Parent then
-                S.notify("Auto Kings", string.format("Scanning mineshaft %d/%d: %s", index, #ordered, mine.Name), 3)
-                local entrance = S.getMineEntranceWorldPos(mine)
-                local cf = S.getMineEntranceCFrame(mine)
-                local root = S.getRoot()
-                if cf and root then
-                    root.Anchored = false
-                    root.CFrame = cf
-                    root.AssemblyLinearVelocity = Vector3.zero
-                    root.AssemblyAngularVelocity = Vector3.zero
-                    pcall(function() S.requestStreamAround(entrance or cf.Position, 1.2) end)
-                    local heading = S.getMineExploreHeading(mine)
-                    heading = heading or S.getAutofarmAxisVector()
-                    local streamOrigin = entrance or cf.Position
-                    for step = 0, 24 do
-                        if not active() then break end
-                        local probe = streamOrigin + heading * (step * 200)
-                        pcall(function() S.requestStreamAround(probe, 0.45) end)
-                        task.wait(0.07)
+                S.notify("Auto Kings", string.format("Entering mineshaft %d/%d: %s", index, #ordered, mine.Name), 4)
+                local target, scanInfo = S.autoKingsScanMineInterior(mine, active)
+                AK.scanned[mine] = true
+                if target and target.Parent then
+                    S.notify("Auto Kings", "Kings Pickaxe found in " .. mine.Name .. ". Moving to collect it...", 5)
+                    local EP = S.EPick
+                    local picked = false
+                    if EP and type(EP.pickupCustom) == "function" then
+                        picked = EP.pickupCustom(target, true) == true
+                    elseif EP and type(EP.pickup) == "function" then
+                        picked = EP.pickup(target, true) == true
                     end
-                    task.wait(0.5)
-                    local list = S.autoKingsFindLootInMine(mine)
-                    if #list > 0 then
-                        S.notify("Auto Kings", "Kings Pickaxe detected in " .. mine.Name .. ". Collecting...", 5)
-                        local EP = S.EPick
-                        local item = list[1].item
-                        local picked = false
-                        if EP and type(EP.pickupCustom) == "function" then
-                            picked = EP.pickupCustom(item, true) == true
-                        end
-                        if picked then
-                            task.wait(0.8)
-                            local saved, why = S.autoKingsSaveFoundGear()
-                            if saved then
-                                found = true
-                                S.notify("Auto Kings", "Kings Pickaxe collected and gear saved.", 6)
-                            else
-                                S.notify("Auto Kings", "Collected Kings Pickaxe, but saving failed: " .. tostring(why), 7)
-                            end
+                    if picked then
+                        task.wait(0.6)
+                        local equipped = S.autoKingsEquipFoundPickaxe()
+                        local saved, why = S.autoKingsSaveFoundGear()
+                        if saved then
+                            found = true
+                            S.notify("Auto Kings", "Kings Pickaxe collected, equipped, and saved anywhere.", 7)
                         else
-                            S.notify("Auto Kings", "Kings Pickaxe detected, but pickup was unsuccessful. Continuing scan.", 6)
+                            S.notify("Auto Kings", "Kings Pickaxe collected" .. (equipped and " and equipped" or "") .. ", but saving failed: " .. tostring(why), 8)
                         end
-                        if found then break end
                     else
-                        S.notify("Auto Kings", "No Kings Pickaxe in " .. mine.Name, 2)
+                        S.notify("Auto Kings", "Kings Pickaxe was detected but pickup failed. Continuing to the next mineshaft.", 6)
                     end
-                    AK.scanned[mine] = true
+                    if found then break end
                 else
-                    AK.scanned[mine] = true
-                    S.notify("Auto Kings", "Could not reach " .. mine.Name .. "; marked as checked for this run.", 4)
+                    S.notify("Auto Kings", "No Kings Pickaxe in " .. mine.Name .. ". " .. tostring(scanInfo or "Scan complete"), 4)
                 end
             end
-            task.wait(AK.scanDelay or 1.25)
+            task.wait(AK.scanDelay or 0.35)
         end
         if active() and not found then
-            S.notify("Auto Kings", "All detected mineshafts scanned. Kings Pickaxe not found. Returning to lobby.", 6)
-            local svc = S.coreTeleportService()
-            if svc and type(svc.TeleportToLobby) == "function" then
-                pcall(function() S.coreAwait(svc:TeleportToLobby(true)) end)
-            else
-                S.notify("Auto Kings", "Lobby teleport service unavailable.", 5)
+            local scannedCount = 0
+            for _ in pairs(AK.scanned) do scannedCount += 1 end
+            if scannedCount >= #ordered then
+                S.notify("Auto Kings", "Every detected mineshaft was visited and scanned. No Kings Pickaxe found. Returning to lobby.", 7)
+                local svc = S.coreTeleportService()
+                if svc and type(svc.TeleportToLobby) == "function" then
+                    pcall(function() S.coreAwait(svc:TeleportToLobby(true)) end)
+                else
+                    S.notify("Auto Kings", "Lobby teleport service unavailable.", 5)
+                end
             end
         end
     end, debug.traceback)
@@ -28540,7 +28636,7 @@ function S.buildAutoKingsTab(Window)
     })
     tab:CreateParagraph({
         Title = "Search behavior",
-        Content = "Scans mineshafts detected by Teleportation for Kings Pickaxe / Pickaxe_Kings. Collects and saves the pickaxe if found. Does not open chests or change Auto Chests settings. Returns to the lobby if no pickaxe is found after all detected mineshafts are checked.",
+        Content = "Teleports through the interior of every mineshaft detected by Teleportation and scans streamed loot along the full shaft. Kings Pickaxe / Pickaxe_Kings has priority. If found, Auto Kings collects, equips, and saves it automatically using Save Gear Anywhere without manual selection. It never opens chests. If every detected mineshaft is scanned without a match, it returns to the lobby.",
     })
 end
 
