@@ -28433,7 +28433,7 @@ function S.runAutoKings()
     local found = false
     local function active() return AK.enabled and not S._unloading end
     local ok, err = xpcall(function()
-        local mines = Teleport.getMineshafts()
+        local mines = DrillTeleportModule and DrillTeleportModule.getMineshafts and DrillTeleportModule.getMineshafts() or {}
         local ordered = {}
         for _, entry in ipairs(mines or {}) do
             local mine = entry.obj or entry
