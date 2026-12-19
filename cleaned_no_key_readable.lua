@@ -598,7 +598,7 @@ end
 end
 );
 task.spawn(function() pcall(function() VirtualInputManager:SendKeyEvent(true,Enum.KeyCode.R,false,game);
-task.wait0.03;
+task.wait(0.03);
 VirtualInputManager:SendKeyEvent(false,Enum.KeyCode.R,false,game);
 end
 );
@@ -2257,7 +2257,7 @@ if v63() then
         v1673=1;
       end
       if (v1673==4) then
-        task.wait1;
+        task.wait(1);
         return false;
       end
       if (v1673==1) then
@@ -2318,7 +2318,7 @@ if v63() then
       local v2052;
       while true do
         if (v2051==3) then
-          task.wait0.8000000000000114;
+          task.wait(0.8000000000000114);
           break;
         end
         if (v2051==1) then
@@ -2476,7 +2476,7 @@ if v424 then
           break;
         end
         v80(v424);
-        task.wait0.3;
+        task.wait(0.3);
       end
       v1332=1303 -1301 ;
     end
@@ -2509,7 +2509,7 @@ if v424 then
             v2158=1;
           end
           if (v2158==2) then
-            task.wait1;
+            task.wait(1);
             v2160=v25();
             v2158=13 -10 ;
           end
@@ -2536,7 +2536,7 @@ else
   while true do
     if (v1334==0) then
       LogEvent("DUNGEON","Gate not streamed yet: " .. v420.Name );
-      task.wait0.5;
+      task.wait(0.5);
       break;
     end
   end
@@ -3198,7 +3198,7 @@ for v918,v919 in ipairs(v491) do
     break;
   end
   v29(CFrame.new(v486 + v919 ));
-  task.wait0.20000000000004547;
+  task.wait(0.20000000000004547);
   pcall(function() v488:UpdatePreview();
 end
 );
@@ -3247,7 +3247,7 @@ if not v495 then
     v79(false);
     v29(CFrame.new(v1340 + Vector3.new(0 + 0 ,1063 -1055 ,0 + 0 ) ));
     v80(v1340);
-    task.wait0.35000000000002274;
+    task.wait(0.35000000000002274);
     v495=v95();
   end
   if not v495 then
@@ -3288,7 +3288,7 @@ if (v496 and v497 and ((v497.Position-v496).Magnitude>15)) then
     end
     if (v1341==2) then
       v80(v496);
-      task.wait0.3;
+      task.wait(0.3);
       break;
     end
     if (0==v1341) then
@@ -3421,7 +3421,7 @@ end
 if (v929 and (v930~=false)) then
   LogEvent("ANVIL",string.format("Upgraded %s Lv%d -> Lv%d (-%d Cogs)",tostring(v924.DisplayName or v924.Name ),tonumber(v928.Level) or 0 ,(tonumber(v928.Level) or 0) + 1 ,tonumber(v928.Price) or 0 ));
   state.lastStatus="Upgraded " .. tostring(v924.DisplayName or v924.Name ) ;
-  task.wait0.15;
+  task.wait(0.15);
 else
   LogEvent("ANVIL_ERR",string.format("UpgradeSelection failed: ok=%s res=%s err=%s",tostring(v929),tostring(v930),tostring(v931)));
   break;
@@ -3439,7 +3439,7 @@ state.connections.anvilLoop=task.spawn(function() LogEvent("ANVIL","Auto Anvil U
 while IsSessionActive() and state.autoUpgradeAnvil do
   if IsLobby() then
     state.lastStatus="In Lobby (Anvil disabled until in-game)";
-    task.wait1;
+    task.wait(1);
   else
     local v1729=v56();
     if (state.autoStopOnComplete and v1729.anvil.active and (v1729.anvil.cur>=v1729.anvil.req)) then
@@ -3451,7 +3451,7 @@ while IsSessionActive() and state.autoUpgradeAnvil do
       break;
     end
     pcall(v98);
-    task.wait0.599999999999909;
+    task.wait(0.599999999999909);
   end
 end
 end
@@ -3576,7 +3576,7 @@ while true do
   end
   if (v509==2) then
     while not v510 and (os.clock()<v515) do
-      task.wait0.03;
+      task.wait(0.03);
     end
     if not v510 then
       pcall(task.cancel,v514);
@@ -3736,7 +3736,7 @@ if v535 then
         end
         if (v2058==1) then
           v80(v1741);
-          task.wait0.45;
+          task.wait(0.45);
           v2058=2 + 0 ;
         end
       end
@@ -3776,7 +3776,7 @@ if v535 then
       state.goldHoldPos=v531 + Vector3.new(0 + 0 ,3 + 1 ,0 + 0 ) ;
       v29(CFrame.new(state.goldHoldPos));
       v80(v531);
-      task.wait0.35;
+      task.wait(0.35);
       v1742=1;
     end
   end
@@ -3903,13 +3903,13 @@ for v942,v943 in ipairs(v529) do
         end
         );
       end
-      task.wait0.1;
+      task.wait(0.1);
       if (v943.item.Parent~=v527) then
         v1516=true;
         break;
       end
       if (v2177==1) then
-        task.wait0.08000000000004093;
+        task.wait(0.08000000000004093);
       end
     end
     v1515=2 + 1 ;
@@ -4221,7 +4221,7 @@ if not v569 then
           v2060=5 -3 ;
         end
         if (v2060==2) then
-          task.wait0.45;
+          task.wait(0.45);
           v567=v25();
           v2060=3;
         end
@@ -4297,7 +4297,7 @@ if ( not v573 and v572) then
   end
   v29(CFrame.new(v572 + Vector3.new(0,8,0 + 0 ) ));
   v80(v572);
-  task.wait0.4500000000000455;
+  task.wait(0.4500000000000455);
   v573=v571(v572,396 -276 );
 end
 if not v573 then
@@ -4324,7 +4324,7 @@ end
 v79(false);
 v29(CFrame.new(v576 + Vector3.new(0 + 0 ,13 -9 ,591 -591 ) ));
 v80(v576);
-task.wait0.25;
+task.wait(0.25);
 local v581=1761 -1761 ;
 for v961=1,1839 -1829 do
   if not IsSessionActive() then
@@ -4346,7 +4346,7 @@ for v961=1,1839 -1829 do
 end
 ,547 -545 );
 LogEvent("PIRATE_AMMO",string.format("DragService:Request -> ok=%s res=%s",tostring(v963),tostring(v964)));
-task.wait0.1;
+task.wait(0.1);
 for v1387=1,1350 -1347 do
   local v1388=0 + 0 ;
   while true do
@@ -4433,7 +4433,7 @@ if v970 then
     while true do
       if (v1922==0) then
         v29(CFrame.new(v1523 + Vector3.new(0 + 0 ,5 -3 ,0) ));
-        task.wait0.09999999999990905;
+        task.wait(0.09999999999990905);
         break;
       end
     end
@@ -4443,7 +4443,7 @@ if v970 then
   end
   ,2 + 0 );
 end
-task.wait0.1;
+task.wait(0.1);
 if (v970.Parent==v969) then
   pcall(function() local v2064=0 -0 ;
   while true do
@@ -4459,7 +4459,7 @@ if (v970.Parent==v969) then
   end
 end
 );
-task.wait0.15;
+task.wait(0.15);
 end
 v581=v581 + 1 + 0 ;
 end
@@ -4919,7 +4919,7 @@ if ( not v633 or not v632 or not v632.Parent) then
           end
           if (v2192==1) then
             v80(v1402);
-            task.wait0.45;
+            task.wait(0.45);
             v2192=2;
           end
         end
@@ -5006,7 +5006,7 @@ end
 );
 for v1542=1 + 0 ,163 -160 do
   v80(v633);
-  task.wait0.25;
+  task.wait(0.25);
 end
 if (KnitServices.ShopService and v632) then
   local v1771,v1772,v1773=false,nil,nil;
@@ -5030,7 +5030,7 @@ if (KnitServices.ShopService and v632) then
     break;
   end
   if (v1946<3) then
-    task.wait0.34999999999990905;
+    task.wait(0.34999999999990905);
   end
 end
 if (v1771 and (type(v1772)=="table") and (type(v1772.Items)=="table")) then
@@ -5248,7 +5248,7 @@ if not v1003 then
         v79(false);
         v29(CFrame.new(v1544 + Vector3.new(241 -241 ,28,0 + 0 ) ));
         v80(v1544);
-        task.wait0.5;
+        task.wait(0.5);
         v1001=v25();
         v1003=v638.findShopItem((v1001 and v1001.Position) or v1544 ,v997);
       end
@@ -5335,7 +5335,7 @@ end
 v79(false);
 v29(CFrame.new(v1009 + Vector3.new(0 + 0 ,10 -6 ,0) ));
 v80(v1009);
-task.wait0.25;
+task.wait(0.25);
 local v1013=968 -968 ;
 for v1415=802 -801 ,v998 or 1 do
   if not IsSessionActive() then
@@ -5381,7 +5381,7 @@ for v1551=1,850 -847 do
   end
 end
 );
-task.wait0.08;
+task.wait(0.08);
 end
 pcall(function() KnitServices.DragService:Cancel(false);
 end
@@ -5392,7 +5392,7 @@ for v1552=1,1682 -1672 do
   if (v1418>0) then
     break;
   end
-  task.wait0.1;
+  task.wait(0.1);
 end
 local v1419,v1420=v101(function() local v1553,v1554=KnitServices.ShopService:Buy(v1006):await();
 return v1553 and v1554 ;
@@ -5404,7 +5404,7 @@ if not (v1419 and (v1420~=false)) then
     pcall(fireproximityprompt,v1786);
   end
 end
-task.wait0.45;
+task.wait(0.45);
 local v1421=Workspace:FindFirstChild("Items");
 local v1422=(v1416 and v1416.Parent and not CollectionService:HasTag(v1416,"ShopItem") and v1416) or nil ;
 if ( not v1422 and v1421) then
@@ -5425,7 +5425,7 @@ if v1422 then
     if (v1787==2) then
       if (v1422.Parent==v1421) then
         pcall(function() VirtualInputManager:SendKeyEvent(true,Enum.KeyCode.F,false,game);
-        task.wait0.05;
+        task.wait(0.05);
         VirtualInputManager:SendKeyEvent(false,Enum.KeyCode.F,false,game);
       end
       );
@@ -5440,7 +5440,7 @@ if v1422 then
     end
     ,1 + 1 );
   end
-  task.wait0.12;
+  task.wait(0.12);
   v1787=8 -6 ;
 end
 if (v1787==0) then
@@ -5549,7 +5549,7 @@ for v1426,v1427 in ipairs(v1021) do
     state.goldHoldPos=v1796;
     v1026=v1796;
     state.lastStatus=string.format("Looting %s ($%d) | Coins: %d/%d",tostring(v1427.item.Name),v1427.val,v1016 + v1024 ,v1014);
-    task.wait0.18000000000006366;
+    task.wait(0.18000000000006366);
     local v1799=false;
     for v1956=1,3 -1 do
       if (v1427.item.Parent~=v1020) then
@@ -5564,12 +5564,12 @@ for v1426,v1427 in ipairs(v1021) do
     end
     if not v1799 then
       pcall(function() VirtualInputManager:SendKeyEvent(true,Enum.KeyCode.F,false,game);
-      task.wait0.03999999999996362;
+      task.wait(0.03999999999996362);
       VirtualInputManager:SendKeyEvent(false,Enum.KeyCode.F,false,game);
     end
     );
   end
-  task.wait0.09999999999990905;
+  task.wait(0.09999999999990905);
 end
 if (v1799 or (v1427.item.Parent~=v1020)) then
   v1025=v1025 + 1 ;
@@ -5772,7 +5772,7 @@ for v1432,v1433 in ipairs(v1049) do
     local v1803;
     while true do
       if (v1802==1) then
-        task.wait0.16;
+        task.wait(0.16);
         v1803=false;
         v1802=2;
       end
@@ -5801,7 +5801,7 @@ for v1432,v1433 in ipairs(v1049) do
           while true do
             if (v2432==0) then
               VirtualInputManager:SendKeyEvent(true,Enum.KeyCode.F,false,game);
-              task.wait0.04;
+              task.wait(0.04);
               v2432=1;
             end
             if (v2432==1) then
@@ -5812,7 +5812,7 @@ for v1432,v1433 in ipairs(v1049) do
         end
         );
       end
-      task.wait0.1;
+      task.wait(0.1);
     end
     if (v1803 or (v1433.item.Parent~=v1048)) then
       v1051=v1051 + v1433.val ;
@@ -5870,7 +5870,7 @@ while true do
         end
         if (v2082==3) then
           v80(v2083);
-          task.wait0.35;
+          task.wait(0.35);
           v2082=4 + 0 ;
         end
         if (0==v2082) then
@@ -6013,13 +6013,13 @@ if (v650==3) then
           end
           );
         end
-        task.wait0.1;
+        task.wait(0.1);
         if (v1807.item.Parent~=v652) then
           v2089=true;
           break;
         end
         if (v2392==1) then
-          task.wait0.07999999999998408;
+          task.wait(0.07999999999998408);
         end
       end
       v2088=3;
@@ -6068,7 +6068,7 @@ if (v650==3) then
           end
         end
       end
-      task.wait0.15;
+      task.wait(0.15);
       v2088=3 -1 ;
     end
     if (v2088==0) then
@@ -6642,7 +6642,7 @@ elseif ((os.clock() -v714)>=6) then
   v716=true;
   break;
 end
-task.wait0.06999999999993634;
+task.wait(0.06999999999993634);
 end
 if ( not v716 and (os.clock()>=v715) and v123(v703)) then
   state.skippedOres[v703]=tick() + 30 ;
@@ -6703,10 +6703,10 @@ for v1085=0 + 0 ,1675 -1667 do
 end
 );
 end
-task.wait0.060000000000002274;
+task.wait(0.060000000000002274);
 end
 v80(v718);
-task.wait0.2;
+task.wait(0.2);
 v120=280 -280 ;
 local v729=0;
 while IsSessionActive() and (state.activeMode=="Prospector") and (v729<60) do
@@ -6907,7 +6907,7 @@ while IsSessionActive() and (state.activeMode~="None") do
     while true do
       if (v1816==0) then
         state.lastStatus="In Lobby: Join a match to farm";
-        task.wait0.7999999999999545;
+        task.wait(0.7999999999999545);
         break;
       end
     end
@@ -7296,11 +7296,11 @@ for v1459=969 -968 ,5 do
   v1460.CFrame=v1461 + Vector3.new(0,v1462,0 + 0 ) ;
   v1460.AssemblyLinearVelocity=Vector3.zero;
   v1460.AssemblyAngularVelocity=Vector3.zero;
-  task.wait0.20000000000004547;
+  task.wait(0.20000000000004547);
   pcall(function() v136(v1095:TouchedZone(v1096));
 end
 );
-task.wait0.35000000000002274;
+task.wait(0.35000000000002274);
 local v1467=tonumber(v1096:GetAttribute("PlayerCount")) or 0 ;
 if ((v1097 and (v1097.Zone==v1096)) or (v1467==1)) then
   v1098=true;
@@ -7423,7 +7423,7 @@ while true do
         if v137() then
           break;
         end
-        task.wait2;
+        task.wait(2);
       end
     end
     );
@@ -8118,7 +8118,7 @@ end
 local v1238=v28(v1237);
 if v1238 then
   v29(CFrame.new(v1238 + Vector3.new(0,4,585 -585 ) ));
-  task.wait0.25;
+  task.wait(0.25);
   local v1612=v64(v1237);
   if v1612 then
     local v1986=0 + 0 ;
@@ -8297,7 +8297,7 @@ state.connections.cutsceneSkipper=task.spawn(function() while IsSessionActive() 
   while true do
     if (v1475==0) then
       pcall(v840);
-      task.wait0.25;
+      task.wait(0.25);
       break;
     end
   end
@@ -8306,7 +8306,7 @@ end
 );
 state.connections.uiRefresh=task.spawn(function() while IsSessionActive() do
   v825();
-  task.wait1;
+  task.wait(1);
 end
 end
 );
