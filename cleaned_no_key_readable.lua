@@ -2,7 +2,7 @@
 -- Removed: startup key gate, saved-key validation, external key checks,
 -- expiry/revocation watchdog, key-status footer, and Reset Saved Key control.
 -- Existing automation logic and UI features are retained.
--- LuaObfuscator control-flow flattening remains in portions of this file.
+-- Note: control-flow flattening and generated identifiers remain; this is not full deobfuscation.
 
 --[[
  .____                  ________ ___.    _____                           __                
@@ -14,7 +14,7 @@
           \_Welcome to LuaObfuscator.com   (Alpha 0.10.9) ~  Much Love, Ferib 
 
 ]]--
--- Key verification and expiry watchdog removed.
+-- Key verification and expiry watchdog removed in the supplied source.
 if not game:IsLoaded() then
   game.Loaded:Wait();
 end
@@ -33,9 +33,9 @@ local CollectionService=game:GetService("CollectionService");
 local VirtualInputManager=game:GetService("VirtualInputManager");
 local LocalPlayer=Players.LocalPlayer;
 local ObsidianBaseUrl="https://raw.githubusercontent.com/deividcomsono/Obsidian/main/";
-local state={unloaded=false,activeMode="None",autoStopOnComplete=true,autoDungeonLoop=false,inDungeonSession=false,lobbyMode="Unranked",lobbyPartySize=466 -465 ,autoLobbyParty=false,lobbyPartyBusy=false,flyScan=true,flyHeight=37 + 33 ,flyStepStuds=111 + 9 ,completedDungeons=_GENV.KLZE_CLEARED_GATES or setmetatable({},{__mode="k"}) ,huntDungeonJails=false,visitedDungeonJails=setmetatable({},{__mode="k"}),activeJailDetour=nil,ignoredScrap=setmetatable({},{__mode="k"}),currentDungeonGate=nil,lastDungeonAction=0 -0 ,bossPriority=true,skipStoneBoss=true,skipHighHpMobs=true,maxMobHp=498 + 102 ,pirateCutlassInterval=0.1,mobSearchLaps=2 + 0 ,mobLapCount=0 + 0 ,mobAutoReturnLobby=false,skipCooldownUntil=1230 -1230 ,underAttack=true,underDepth=14,underTargetPos=nil,wasUnderground=false,safeHover=false,hoverHeight=4 + 10 ,auraRange=23 + 32 ,gunRange=140,attackInterval=0.35 -0 ,gunInterval=0.2 -0 ,headshotOnly=true,autoReload=true,isReloading=false,samuraiRange=198 -133 ,samuraiFlyHunt=true,samuraiSkipStone=true,samuraiSkipMoleMan=true,disableCorpseCollision=true,lastCorpseSweep=0 -0 ,lastSamuraiFly=1780 -1780 ,bountyRange=65,bountyFlyHunt=true,lastBountyFly=0 + 0 ,lastBountyFlyLog=0 + 0 ,blacksmithRange=65,blacksmithFlyHunt=true,blacksmithSkipMoleMan=true,lastBlacksmithFly=0 -0 ,lastBlacksmithFlyLog=0,autoUpgradeAnvil=false,autoPlaceAnvil=false,autoReturnLobbyOnAnvilMax=false,anvilCogs=951 -951 ,pirateRange=285 -200 ,pirateShootInterval=0.12 + 0 ,pirateFlyHunt=true,pirateSkipMoleMan=true,autoBuyPistolAmmo=false,autoPrepShotgun=true,gunPrepTargetCoins=680,gunPrepAmmoBoxes=4,bossHoverHeight=331 -311 ,lastShotgunBuyTry=0 -0 ,pirateGoldPickedCount=1212 -1212 ,goldSellPos=nil,goldSearchLaps=1 + 1 ,goldLapCount=0,goldAutoReturnLobby=false,goldHoldPos=nil,prospectorOreTypes={Coal=true,Copper=true,Gold=true,Diamond=true,Ruby=true,Emerald=true,HeartGem=true},prospectorSkipDeathWorm=true,prospectorAutoQuestFilter=true,prospectorFlyHunt=true,prospectorUnderDepth=30 -21 ,prospectorLaps=2 + 0 ,prospectorLapCount=1118 -1118 ,prospectorAutoReturnLobby=false,prospectorJoinMines=true,visitedMinesUntil=setmetatable({},{__mode="k"}),skippedOres=setmetatable({},{__mode="k"}),autoSkipCutscene=true,ignoredGold=setmetatable({},{__mode="k"}),lastShredFly=0,lastShredFlyLog=0,ignoredMobs=setmetatable({},{__mode="k"}),targetLockMob=nil,targetLockTime=0 + 0 ,targetLockHp=0 -0 ,connections={},classData=nil,lastStatus="Idle",debugLog=true,logBuffer={},seenMobLogs=setmetatable({},{__mode="k"}),lastAttackLog=0 -0 };
+local state={unloaded=false,activeMode="None",autoStopOnComplete=true,autoDungeonLoop=false,inDungeonSession=false,lobbyMode="Unranked",lobbyPartySize=1 ,autoLobbyParty=false,lobbyPartyBusy=false,flyScan=true,flyHeight=70 ,flyStepStuds=120 ,completedDungeons=_GENV.KLZE_CLEARED_GATES or setmetatable({},{__mode="k"}) ,huntDungeonJails=false,visitedDungeonJails=setmetatable({},{__mode="k"}),activeJailDetour=nil,ignoredScrap=setmetatable({},{__mode="k"}),currentDungeonGate=nil,lastDungeonAction=0 ,bossPriority=true,skipStoneBoss=true,skipHighHpMobs=true,maxMobHp=600 ,pirateCutlassInterval=0.1,mobSearchLaps=2 ,mobLapCount=0 ,mobAutoReturnLobby=false,skipCooldownUntil=0 ,underAttack=true,underDepth=14,underTargetPos=nil,wasUnderground=false,safeHover=false,hoverHeight=14 ,auraRange=55 ,gunRange=140,attackInterval=0.35 -0 ,gunInterval=0.2 -0 ,headshotOnly=true,autoReload=true,isReloading=false,samuraiRange=65 ,samuraiFlyHunt=true,samuraiSkipStone=true,samuraiSkipMoleMan=true,disableCorpseCollision=true,lastCorpseSweep=0 ,lastSamuraiFly=0 ,bountyRange=65,bountyFlyHunt=true,lastBountyFly=0 ,lastBountyFlyLog=0 ,blacksmithRange=65,blacksmithFlyHunt=true,blacksmithSkipMoleMan=true,lastBlacksmithFly=0 ,lastBlacksmithFlyLog=0,autoUpgradeAnvil=false,autoPlaceAnvil=false,autoReturnLobbyOnAnvilMax=false,anvilCogs=0 ,pirateRange=85 ,pirateShootInterval=0.12 + 0 ,pirateFlyHunt=true,pirateSkipMoleMan=true,autoBuyPistolAmmo=false,autoPrepShotgun=true,gunPrepTargetCoins=680,gunPrepAmmoBoxes=4,bossHoverHeight=20 ,lastShotgunBuyTry=0 ,pirateGoldPickedCount=0 ,goldSellPos=nil,goldSearchLaps=2 ,goldLapCount=0,goldAutoReturnLobby=false,goldHoldPos=nil,prospectorOreTypes={Coal=true,Copper=true,Gold=true,Diamond=true,Ruby=true,Emerald=true,HeartGem=true},prospectorSkipDeathWorm=true,prospectorAutoQuestFilter=true,prospectorFlyHunt=true,prospectorUnderDepth=9 ,prospectorLaps=2 ,prospectorLapCount=0 ,prospectorAutoReturnLobby=false,prospectorJoinMines=true,visitedMinesUntil=setmetatable({},{__mode="k"}),skippedOres=setmetatable({},{__mode="k"}),autoSkipCutscene=true,ignoredGold=setmetatable({},{__mode="k"}),lastShredFly=0,lastShredFlyLog=0,ignoredMobs=setmetatable({},{__mode="k"}),targetLockMob=nil,targetLockTime=0 ,targetLockHp=0 ,connections={},classData=nil,lastStatus="Idle",debugLog=true,logBuffer={},seenMobLogs=setmetatable({},{__mode="k"}),lastAttackLog=0 };
 local debugLogFile="klze_quest_log.txt";
-local function LogEvent(v158,v159) local v160=774 -774 ;
+local function LogEvent(v158,v159) local v160=0 ;
 local v161;
 while true do
   if (v160==1) then
@@ -67,7 +67,7 @@ while true do
   if (0==v162) then
     table.clear(state.logBuffer);
     table.clear(state.seenMobLogs);
-    v162=1 + 0 ;
+    v162=1 ;
   end
   if (1==v162) then
     if (typeof(writefile)=="function") then
@@ -77,7 +77,7 @@ while true do
   end
 end
 end
-local function LogMobDetails(v163) local v164=0 + 0 ;
+local function LogMobDetails(v163) local v164=0 ;
 local v165;
 local v166;
 while true do
@@ -91,7 +91,7 @@ while true do
       return;
     end
     state.seenMobLogs[v163]=true;
-    v164=1 + 0 ;
+    v164=1 ;
   end
   if (v164==2) then
     for v1617,v1618 in pairs(v163:GetAttributes()) do
@@ -106,12 +106,12 @@ local KnitServices={};
 _GENV.KLZE_CLEARED_GATES=state.completedDungeons;
 local Knit=nil;
 local ObsidianLibrary=nil;
-local v18=101904716406265 + 1315706282 ;
+local v18=101906032112547 ;
 local function IsLobby() return game.PlaceId==v18 ;
 end
 local function IsSessionActive() return not state.unloaded and (_GENV.__KLZE_QUEST_SESSION==sessionToken) ;
 end
-local function CancelTrackedTask(v167) local v168=0 -0 ;
+local function CancelTrackedTask(v167) local v168=0 ;
 local v169;
 while true do
   if (v168==0) then
@@ -143,7 +143,7 @@ local v170=ReplicatedStorage:WaitForChild("Packages",20);
 if not v170 then
   return nil;
 end
-local v171=v170:WaitForChild("Knit",52 -32 );
+local v171=v170:WaitForChild("Knit",20 );
 if not v171 then
   return nil;
 end
@@ -153,7 +153,7 @@ if (v172 and v173) then
 end
 return Knit;
 end
-local function LoadGameServices() local v174=0 -0 ;
+local function LoadGameServices() local v174=0 ;
 local v175;
 while true do
   if (v174==2) then
@@ -181,7 +181,7 @@ end
 end
 local function v24() return LocalPlayer and LocalPlayer.Character ;
 end
-local function v25() local v176=118 -118 ;
+local function v25() local v176=0 ;
 local v177;
 while true do
   if (v176==0) then
@@ -190,7 +190,7 @@ while true do
   end
 end
 end
-local function v26() local v178=771 -771 ;
+local function v26() local v178=0 ;
 local v179;
 while true do
   if (0==v178) then
@@ -228,13 +228,13 @@ if ( not v184 or not v183) then
   return false;
 end
 local v185=((typeof(v183)=="CFrame") and v183) or CFrame.new(v183) ;
-pcall(function() local v887=1776 -1776 ;
+pcall(function() local v887=0 ;
 local v888;
 while true do
   if (v887==0) then
     v888=v26();
     if (v888 and (v888.Sit or v888.SeatPart)) then
-      local v2002=0 + 0 ;
+      local v2002=0 ;
       while true do
         if (v2002==0) then
           v888.Sit=false;
@@ -243,12 +243,12 @@ while true do
         end
       end
     end
-    v887=3 -2 ;
+    v887=1 ;
   end
   if (v887==1) then
     v184.AssemblyLinearVelocity=Vector3.zero;
     v184.AssemblyAngularVelocity=Vector3.zero;
-    v887=441 -439 ;
+    v887=2 ;
   end
   if (2==v887) then
     v184.CFrame=v185;
@@ -264,7 +264,7 @@ local function v30(v186) if ( not v186 or not v186:IsA("Tool")) then
 end
 local v187=string.lower(tostring(v186:GetAttribute("Class") or "" ));
 local v188=string.lower(v186.Name);
-return (v186:GetAttribute("Ammo")~=nil) or (v187=="gun") or (v188:find("rifle",801 -800 ,true)~=nil) or (v188:find("shotgun",1,true)~=nil) or (v188:find("revolver",1 -0 ,true)~=nil) or (v188:find("flintlock",786 -785 ,true)~=nil) or (v188:find("musket",1 -0 ,true)~=nil) or (v188:find("pistol",1 + 0 ,true)~=nil) or (v188:find("launcher",1,true)~=nil) or (v188:find("rpg",191 -190 ,true)~=nil) ;
+return (v186:GetAttribute("Ammo")~=nil) or (v187=="gun") or (v188:find("rifle",1 ,true)~=nil) or (v188:find("shotgun",1,true)~=nil) or (v188:find("revolver",1 ,true)~=nil) or (v188:find("flintlock",1 ,true)~=nil) or (v188:find("musket",1 ,true)~=nil) or (v188:find("pistol",1 ,true)~=nil) or (v188:find("launcher",1,true)~=nil) or (v188:find("rpg",1 ,true)~=nil) ;
 end
 local function v31(v189) if ( not v189 or not v189:IsA("Tool")) then
   return false;
@@ -275,12 +275,12 @@ end
 local v190=string.lower(tostring(v189:GetAttribute("Class") or "" ));
 local v191=string.lower(tostring(v189:GetAttribute("ActionType") or "" ));
 local v192=string.lower(v189.Name);
-if ((v190=="pickaxe") or (v192:find("pickaxe",1799 -1798 ,true)~=nil)) then
+if ((v190=="pickaxe") or (v192:find("pickaxe",1 ,true)~=nil)) then
   return false;
 end
-return (v190=="sword") or (v190=="melee") or (v191=="swing") or (v192:find("sword",1,true)~=nil) or (v192:find("cutlass",1 + 0 ,true)~=nil) or (v192:find("hammer",1,true)~=nil) or (v192:find("executioner",1 + 0 ,true)~=nil) or (v192:find("blade",849 -848 ,true)~=nil) or (v192:find("axe",1,true)~=nil) or (v192:find("katana",1 + 0 ,true)~=nil) or (v192:find("scythe",3 -2 ,true)~=nil) ;
+return (v190=="sword") or (v190=="melee") or (v191=="swing") or (v192:find("sword",1,true)~=nil) or (v192:find("cutlass",1 ,true)~=nil) or (v192:find("hammer",1,true)~=nil) or (v192:find("executioner",1 ,true)~=nil) or (v192:find("blade",1 ,true)~=nil) or (v192:find("axe",1,true)~=nil) or (v192:find("katana",1 ,true)~=nil) or (v192:find("scythe",1 ,true)~=nil) ;
 end
-local function v32(v193) local v194=0 + 0 ;
+local function v32(v193) local v194=0 ;
 local v195;
 local v196;
 while true do
@@ -293,16 +293,16 @@ while true do
   end
   if (v194==1) then
     v196=string.lower(v193.Name);
-    return (v195=="pickaxe") or (v196:find("pickaxe",1 + 0 ,true)~=nil) ;
+    return (v195=="pickaxe") or (v196:find("pickaxe",1 ,true)~=nil) ;
   end
 end
 end
-local function v33(v197) local v198=571 -571 ;
+local function v33(v197) local v198=0 ;
 local v199;
 while true do
   if (1==v198) then
     v199=string.lower(tostring(v197:GetAttribute("Mutations") or v197:GetAttribute("Mutation") or v197:GetAttribute("MutationModelName") or "" ));
-    return (v199:find("stone",2 -1 ,true)~=nil) or (v199:find("iron",1 -0 ,true)~=nil) or (v199:find("armor",1,true)~=nil) ;
+    return (v199:find("stone",1 ,true)~=nil) or (v199:find("iron",1 ,true)~=nil) or (v199:find("armor",1,true)~=nil) ;
   end
   if (v198==0) then
     if ( not v197 or not v197.Parent) then
@@ -349,7 +349,7 @@ while true do
       return;
     end
     v207=tick();
-    v206=1 + 0 ;
+    v206=1 ;
   end
   if (v206==1) then
     if ((v207-state.lastCorpseSweep)<1.5) then
@@ -385,7 +385,7 @@ if (v206==3) then
       end
     end
   end
-  v206=2 + 2 ;
+  v206=4 ;
 end
 if (v206==4) then
   v210=Workspace:FindFirstChild("Items");
@@ -406,18 +406,18 @@ while true do
   if (0==v212) then
     v213=tonumber(v211:GetAttribute("Damage")) or tonumber(v211:GetAttribute("BaseDamage")) or 0 ;
     if (((v211.Name=="Sword_Executioner") or (v211.Name=="Sword_Samurai") or (v211.Name=="Sword_BountyHunter")) and (v213==0)) then
-      v213=105 -55 ;
+      v213=50 ;
     elseif ((v211.Name=="Sword_Wooden") and (v213==0)) then
       v213=5;
     end
-    v212=1221 -1220 ;
+    v212=1 ;
   end
   if (v212==1) then
     return v213;
   end
 end
 end
-local function v38(v214) local v215=0 -0 ;
+local function v38(v214) local v215=0 ;
 local v216;
 local v217;
 local v218;
@@ -427,7 +427,7 @@ while true do
   if (v215==1) then
     v219=v24();
     v220=LocalPlayer and LocalPlayer:FindFirstChildOfClass("Backpack") ;
-    v215=1237 -1235 ;
+    v215=2 ;
   end
   if (v215==0) then
     v216,v217=nil, -1;
@@ -438,7 +438,7 @@ while true do
     for v1626,v1627 in ipairs(v218) do
       for v1844,v1845 in ipairs(v1627:GetChildren()) do
         if (v1845:IsA("Tool") and v214(v1845)) then
-          local v2134=0 -0 ;
+          local v2134=0 ;
           local v2135;
           while true do
             if (v2134==0) then
@@ -462,7 +462,7 @@ while true do
     if v220 then
       table.insert(v218,v220);
     end
-    v215=1 + 2 ;
+    v215=3 ;
   end
 end
 end
@@ -474,7 +474,7 @@ if (v222==v221) then
   return true;
 end
 if v222 then
-  local v1277=0 + 0 ;
+  local v1277=0 ;
   while true do
     if (0==v1277) then
       pcall(function() KnitServices.ToolService:UnequipTool();
@@ -498,7 +498,7 @@ while true do
       return;
     end
     v227=v224:GetAttribute("HubBaseRange") or v224:GetAttribute("Range") or 10 ;
-    v226=1164 -1163 ;
+    v226=1 ;
   end
   if (v226==1) then
     if not v224:GetAttribute("HubBaseRange") then
@@ -524,7 +524,7 @@ if (v231 and (typeof(v232)=="CFrame") and (typeof(v233)=="Vector3")) then
 end
 return Vector3.new(v235,v234-(v229 or state.underDepth or 8) ,v236);
 end
-local function v42(v237) local v238=0 + 0 ;
+local function v42(v237) local v238=0 ;
 local v239;
 while true do
   if (v238==0) then
@@ -532,7 +532,7 @@ while true do
     if not v239 then
       return;
     end
-    v238=1 + 0 ;
+    v238=1 ;
   end
   if (v238==1) then
     for v1628,v1629 in ipairs(v239:GetDescendants()) do
@@ -617,13 +617,13 @@ end
 );
 return true;
 end
-local v45={[2]={BossMeleeKills=54 -29 ,BossGunKills=37 -12 },[179 -176 ]={BossMeleeKills=139 -89 ,BossGunKills=12 + 38 }};
-local v46={[2]={MeleeCrits=25,MeleeKills=3913 -1413 },[3]={MeleeCrits=50,MeleeKills=5000}};
-local v47={[2]={BanditMinerKills=50,CrazyMinerKills=50},[3]={BanditMinerKills=1069 -969 ,CrazyMinerKills=1521 -1421 }};
-local v48={[2]={BlacksmithHammerKills=1500,BuyAnvilUpgrade=117 + 133 },[8 -5 ]={BuyAnvilUpgrade=213 + 287 ,ForgeScrap=2000}};
-local v49={[2]={FlintlockKills=2978 -1478 ,SellGoldItems=1978 -1478 },[1913 -1910 ]={CutlassKills=52 + 2948 ,SellGoldItems=108 + 892 }};
-local v50={[2]={MineGems=753 -503 ,MineOres=1929 -929 },[2 + 1 ]={MineGems=1144 -644 ,MineOres=2000}};
-local function v51() local v246=0 + 0 ;
+local v45={[2]={BossMeleeKills=25 ,BossGunKills=25 },[3 ]={BossMeleeKills=50 ,BossGunKills=50 }};
+local v46={[2]={MeleeCrits=25,MeleeKills=2500 },[3]={MeleeCrits=50,MeleeKills=5000}};
+local v47={[2]={BanditMinerKills=50,CrazyMinerKills=50},[3]={BanditMinerKills=100 ,CrazyMinerKills=100 }};
+local v48={[2]={BlacksmithHammerKills=1500,BuyAnvilUpgrade=250 },[3 ]={BuyAnvilUpgrade=500 ,ForgeScrap=2000}};
+local v49={[2]={FlintlockKills=1500 ,SellGoldItems=500 },[3 ]={CutlassKills=3000 ,SellGoldItems=1000 }};
+local v50={[2]={MineGems=250 ,MineOres=1000 },[3 ]={MineGems=500 ,MineOres=2000}};
+local function v51() local v246=0 ;
 local v247;
 local v248;
 while true do
@@ -640,7 +640,7 @@ while true do
     if not KnitServices.ClassService then
       return nil;
     end
-    v247,v248=pcall(function() local v1631=0 -0 ;
+    v247,v248=pcall(function() local v1631=0 ;
     local v1632;
     local v1633;
     while true do
@@ -651,7 +651,7 @@ while true do
     end
   end
   );
-  v246=434 -433 ;
+  v246=1 ;
 end
 end
 end
@@ -668,7 +668,7 @@ local v256=v253 + 1 ;
 local v257=(v255.Requirements and (v255.Requirements[v256] or v255.Requirements[tostring(v256)])) or ((v251=="Executioner") and v45[v256]) or ((v251=="Samurai") and v46[v256]) or ((v251=="Bounty Hunter") and v47[v256]) or ((v251=="Blacksmith") and v48[v256]) or ((v251=="Pirate") and v49[v256]) or ((v251=="Prospector") and v50[v256]) or {} ;
 return {selected=tostring(v250.SelectedClass or "None" ),className=v251,level=v253,objs=v254,reqs=v257};
 end
-local function v53() local v258=0 + 0 ;
+local function v53() local v258=0 ;
 local v259;
 local v260;
 local v261;
@@ -680,7 +680,7 @@ while true do
   if (v258==0) then
     v259=v52("Executioner");
     v260=tonumber(v259.reqs.BossMeleeKills) or 0 ;
-    v258=1094 -1093 ;
+    v258=1 ;
   end
 end
 end
@@ -701,7 +701,7 @@ while true do
   if (v265==0) then
     v266=v52("Bounty Hunter");
     v267=tonumber(v266.reqs.BanditMinerKills) or 0 ;
-    v265=2 -1 ;
+    v265=1 ;
   end
 end
 end
@@ -720,19 +720,19 @@ while true do
   if (v273==0) then
     v274=v52("Pirate");
     v275=tonumber(v274.reqs.FlintlockKills) or 0 ;
-    v273=1 -0 ;
+    v273=1 ;
   end
   if (v273==1) then
     v276=tonumber(v274.reqs.CutlassKills) or 0 ;
     v277=tonumber(v274.reqs.SellGoldItems) or 0 ;
-    v273=1 + 1 ;
+    v273=2 ;
   end
   if (2==v273) then
     return {selected=v274.selected,level=v274.level,flintlock={cur=tonumber(v274.objs.FlintlockKills) or 0 ,req=v275,active=v275>0 },cutlass={cur=tonumber(v274.objs.CutlassKills) or 0 ,req=v276,active=v276>0 },gold={cur=tonumber(v274.objs.SellGoldItems) or 0 ,req=v277,active=v277>0 }};
   end
 end
 end
-local function v58() local v278=0 + 0 ;
+local function v58() local v278=0 ;
 local v279;
 local v280;
 local v281;
@@ -754,7 +754,7 @@ while true do
     if ( not v282 or not v282:IsA("Model") or (v282.Parent~=Workspace)) then
       return false;
     end
-    return tostring(v282.Name or "" ):find("DungeonGate_",1016 -1015 ,true)~=nil ;
+    return tostring(v282.Name or "" ):find("DungeonGate_",1 ,true)~=nil ;
   end
 end
 end
@@ -777,13 +777,13 @@ end
 local v291,v292=nil,math.huge;
 for v891,v892 in ipairs(Workspace:GetChildren()) do
   if (v59(v892) and ( not v288 or ( not state.completedDungeons[v892] and not v60(v892)))) then
-    local v1479=1187 -1187 ;
+    local v1479=0 ;
     local v1480;
     local v1481;
     while true do
       if (v1479==1) then
         if v1481 then
-          local v2215=0 + 0 ;
+          local v2215=0 ;
           local v2216;
           while true do
             if (v2215==0) then
@@ -801,7 +801,7 @@ for v891,v892 in ipairs(Workspace:GetChildren()) do
       if (v1479==0) then
         v1480=v892:FindFirstChild("QueueSpot",true) or v892:FindFirstChild("Path1") or v892:FindFirstChild("Gate") or v892 ;
         v1481=v28(v1480) or v28(v892) ;
-        v1479=1833 -1832 ;
+        v1479=1 ;
       end
     end
   end
@@ -818,7 +818,7 @@ for v893,v894 in ipairs(Workspace:GetDescendants()) do
   if (v894:IsA("ProximityPrompt") and v894.Enabled) then
     local v1482=string.lower(tostring(v894.ActionText or "" ));
     local v1483=string.lower(tostring(v894.ObjectText or "" ));
-    local v1484=((v1483=="dungeon") and (v1482:find("exit",835 -834 ,true)~=nil)) or (v1482=="sair") ;
+    local v1484=((v1483=="dungeon") and (v1482:find("exit",1 ,true)~=nil)) or (v1482=="sair") ;
     if v1484 then
       local v1847=0;
       local v1848;
@@ -826,7 +826,7 @@ for v893,v894 in ipairs(Workspace:GetDescendants()) do
       while true do
         if (v1847==1) then
           if ((v1849<=500) and (v1849<v296)) then
-            local v2354=0 + 0 ;
+            local v2354=0 ;
             while true do
               if (v2354==0) then
                 v296=v1849;
@@ -840,7 +840,7 @@ for v893,v894 in ipairs(Workspace:GetDescendants()) do
         if (v1847==0) then
           v1848=v28(v894.Parent);
           v1849=(v1848 and (v1848-v294).Magnitude) or math.huge ;
-          v1847=4 -3 ;
+          v1847=1 ;
         end
       end
     end
@@ -848,7 +848,7 @@ for v893,v894 in ipairs(Workspace:GetDescendants()) do
 end
 return v295;
 end
-local function v63() local v297=0 -0 ;
+local function v63() local v297=0 ;
 while true do
   if (0==v297) then
     if (tick()<(state.skipCooldownUntil or 0)) then
@@ -869,11 +869,11 @@ while true do
     if (v62()~=nil) then
       return true;
     end
-    v297=3 -1 ;
+    v297=2 ;
   end
 end
 end
-local function v64(v298) local v299=1931 -1931 ;
+local function v64(v298) local v299=0 ;
 local v300;
 local v301;
 while true do
@@ -882,7 +882,7 @@ while true do
     for v1634,v1635 in ipairs(v301:GetDescendants()) do
       if (v1635:IsA("ProximityPrompt") and v1635.Enabled) then
         local v2010=string.lower(tostring(v1635.ActionText or "" ));
-        if (v2010:find("enter",1218 -1217 ,true) or (v2010=="")) then
+        if (v2010:find("enter",1 ,true) or (v2010=="")) then
           return v1635;
         end
       end
@@ -894,7 +894,7 @@ while true do
       return nil;
     end
     v300=v298:FindFirstChild("Gate");
-    v299=1 -0 ;
+    v299=1 ;
   end
   if (2==v299) then
     return nil;
@@ -913,12 +913,12 @@ if (typeof(fireproximityprompt)=="function") then
     end
   end
 end
-pcall(function() local v895=859 -859 ;
+pcall(function() local v895=0 ;
 while true do
   if (v895==0) then
     v302:InputHoldBegin();
     task.wait((v302.HoldDuration or 0) + 0.1 );
-    v895=1 + 0 ;
+    v895=1 ;
   end
   if (v895==1) then
     v302:InputHoldEnd();
@@ -940,7 +940,7 @@ while true do
     if Players:GetPlayerFromCharacter(v303) then
       return false;
     end
-    v304=839 -837 ;
+    v304=2 ;
   end
   if (v304==2) then
     if (v303:GetAttribute("NpcFaction")=="FriendlyCompanion") then
@@ -949,7 +949,7 @@ while true do
     if (v303:GetAttribute("MimicChestDamageable")==false) then
       return false;
     end
-    v304=3 + 0 ;
+    v304=3 ;
   end
   if (v304==0) then
     if ( not v303 or not v303.Parent) then
@@ -969,7 +969,7 @@ while true do
     if ( not v306 or (v306.Health<=0)) then
       return false;
     end
-    v304=1286 -1282 ;
+    v304=4 ;
   end
 end
 end
@@ -982,11 +982,11 @@ end
 local v308=string.lower(tostring(v307.Name or "" ) .. " " .. tostring(v307:GetAttribute("RealName") or "" ) .. " " .. tostring(v307:GetAttribute("AwardType") or "" ) );
 if state.currentDungeonGate then
   local v1284=string.lower(tostring(state.currentDungeonGate:GetAttribute("BossWaveName") or "" ));
-  if ((v1284~="") and v308:find(v1284,2 -1 ,true)) then
+  if ((v1284~="") and v308:find(v1284,1 ,true)) then
     return true;
   end
 end
-if (v308:find("boss",4 -3 ,true) or v308:find("goblin_brute",1 + 0 ,true) or v308:find("mole man",391 -390 ,true) or v308:find("moleman",1 -0 ,true) or v308:find("lord",1 + 0 ,true) or v308:find("widow",1 + 0 ,true) or v308:find("king",1 + 0 ,true) or v308:find("queen",2 -1 ,true) or v308:find("golem",1 + 0 ,true) or v308:find("warden",79 -78 ,true) or v308:find("giant",2 -1 ,true) or v308:find("titan",1 + 0 ,true) or v308:find("chief",1,true) or v308:find("dragon",1 + 0 ,true) or v308:find("guardian",1 -0 ,true) or v308:find("champion",1,true) or v308:find("general",1 + 0 ,true) or v308:find("commander",1,true) or v308:find("colossus",902 -901 ,true) or v308:find("behemoth",1,true) or v308:find("reaper",2 -1 ,true)) then
+if (v308:find("boss",1 ,true) or v308:find("goblin_brute",1 ,true) or v308:find("mole man",1 ,true) or v308:find("moleman",1 ,true) or v308:find("lord",1 ,true) or v308:find("widow",1 ,true) or v308:find("king",1 ,true) or v308:find("queen",1 ,true) or v308:find("golem",1 ,true) or v308:find("warden",1 ,true) or v308:find("giant",1 ,true) or v308:find("titan",1 ,true) or v308:find("chief",1,true) or v308:find("dragon",1 ,true) or v308:find("guardian",1 ,true) or v308:find("champion",1,true) or v308:find("general",1 ,true) or v308:find("commander",1,true) or v308:find("colossus",1 ,true) or v308:find("behemoth",1,true) or v308:find("reaper",1 ,true)) then
   return true;
 end
 local v309=v307:FindFirstChildOfClass("Humanoid");
@@ -998,14 +998,14 @@ if ((v307:GetAttribute("DungeonWaveNpc")==true) and v309 and (v309.MaxHealth>=12
 end
 local v310=v307.Parent;
 while v310 and (v310~=Workspace) do
-  if string.lower(v310.Name or "" ):find("wave",1869 -1868 ,true) then
+  if string.lower(v310.Name or "" ):find("wave",1 ,true) then
     return true;
   end
   v310=v310.Parent;
 end
 return false;
 end
-local function v68() local v311=0 -0 ;
+local function v68() local v311=0 ;
 while true do
   if (v311==0) then
     if (state.activeMode=="Samurai") then
@@ -1015,7 +1015,7 @@ while true do
   end
 end
 end
-local function v69(v312,v313) local v314=27 -27 ;
+local function v69(v312,v313) local v314=0 ;
 local v315;
 local v316;
 while true do
@@ -1024,7 +1024,7 @@ while true do
       local v1850=Vector3.new(v316.X-v315.X ,0,v316.Z-v315.Z );
       if (v1850.Magnitude>0.1) then
         local v2138=v1850.Unit;
-        local v2139=Vector3.new(v313.X-v315.X ,1732 -1732 ,v313.Z-v315.Z );
+        local v2139=Vector3.new(v313.X-v315.X ,0 ,v313.Z-v315.Z );
         local v2140=(v2139-(v2138 * v2139:Dot(v2138))).Magnitude;
         if (v2140>160) then
           return true;
@@ -1036,7 +1036,7 @@ while true do
   if (v314==1) then
     v315=Workspace:GetAttribute("Start_Position");
     v316=Workspace:GetAttribute("End_Position");
-    v314=1 + 1 ;
+    v314=2 ;
   end
   if (v314==0) then
     if ((v312:GetAttribute("DungeonWaveNpc")==true) or (v312:GetAttribute("SessionDungeonId")~=nil)) then
@@ -1045,11 +1045,11 @@ while true do
     if not v313 then
       return false;
     end
-    v314=1 + 0 ;
+    v314=1 ;
   end
 end
 end
-local function v70(v317) local v318=940 -940 ;
+local function v70(v317) local v318=0 ;
 local v319;
 local v320;
 local v321;
@@ -1064,7 +1064,7 @@ while true do
   if (v318==1) then
     v322,v323={},{};
     v324=nil;
-    function v324(v1636) local v1637=1390 -1390 ;
+    function v324(v1636) local v1637=0 ;
     local v1638;
     while true do
       if (v1637==2) then
@@ -1081,7 +1081,7 @@ while true do
             return;
           end
         end
-        v1637=5 -3 ;
+        v1637=2 ;
       end
       if (v1637==0) then
         if ( not v1636 or v323[v1636] or not v66(v1636)) then
@@ -1090,12 +1090,12 @@ while true do
         if (v68() and state.inDungeonSession and (v1636:GetAttribute("DungeonWaveNpc")~=true)) then
           return;
         end
-        v1637=1 -0 ;
+        v1637=1 ;
       end
     end
   end
   v325=Workspace:FindFirstChild("Npc") or Workspace:FindFirstChild("NPC") ;
-  v318=1663 -1661 ;
+  v318=2 ;
 end
 if (v318==2) then
   if v325 then
@@ -1121,7 +1121,7 @@ if (v318==2) then
     end
   end
   table.sort(v322,function(v1641,v1642) if state.bossPriority then
-    local v2015=242 -242 ;
+    local v2015=0 ;
     local v2016;
     local v2017;
     while true do
@@ -1153,7 +1153,7 @@ if (v318==0) then
   end
   v320=v319.Position;
   v321=v317 or math.huge ;
-  v318=2 -1 ;
+  v318=1 ;
 end
 end
 end
@@ -1180,7 +1180,7 @@ while true do
   end
   if (v897==0) then
     if (typeof(v329)=="table") then
-      local v2018=0 + 0 ;
+      local v2018=0 ;
       while true do
         if (v2018==1) then
           if (v329.CanSwing~=nil) then
@@ -1225,7 +1225,7 @@ if (0==v334) then
   end
 end
 );
-v334=1 + 0 ;
+v334=1 ;
 end
 end
 end
@@ -1236,7 +1236,7 @@ local v337=v335:FindFirstChildOfClass("Humanoid");
 local v338=(v337 and v337.Health) or 0 ;
 local v339=tick();
 if ((v335~=state.targetLockMob) or (v338<(state.targetLockHp-0.5))) then
-  local v1285=0 -0 ;
+  local v1285=0 ;
   while true do
     if (0==v1285) then
       state.targetLockMob=v335;
@@ -1288,7 +1288,7 @@ local v344,v345=v72(v342,v343,state.auraRange);
 if not v344 then
   LogEvent("ERR","Pickaxe swing failed: " .. tostring(v345) );
 elseif ((tick() -state.lastAttackLog)>=3) then
-  local v1645=0 + 0 ;
+  local v1645=0 ;
   while true do
     if (v1645==0) then
       state.lastAttackLog=tick();
@@ -1300,7 +1300,7 @@ end
 state.lastStatus="Pickaxe -> " .. tostring(v341.Name) ;
 return true;
 end
-local function v75() local v347=0 -0 ;
+local function v75() local v347=0 ;
 local v348;
 local v349;
 local v350;
@@ -1311,7 +1311,7 @@ local v354;
 while true do
   if (v347==2) then
     if v351 then
-      local v1857=0 -0 ;
+      local v1857=0 ;
       while true do
         if (v1857==0) then
           v350();
@@ -1332,7 +1332,7 @@ while true do
         if (v1858==0) then
           state.underTargetPos=nil;
           state.lastStatus="No Melee/Sword found!";
-          v1858=1 + 0 ;
+          v1858=1 ;
         end
       end
     end
@@ -1354,9 +1354,9 @@ while true do
       state.lastStatus="Melee Quest: Scanning for Boss/Mobs...";
       return;
     end
-    v349=v348[723 -722 ];
+    v349=v348[1 ];
     if v73(v349,5) then
-      local v1862=517 -517 ;
+      local v1862=0 ;
       while true do
         if (v1862==0) then
           state.underTargetPos=nil;
@@ -1384,7 +1384,7 @@ while true do
     end
     v350=nil;
     function v350() if state.underAttack then
-      local v2019=1556 -1556 ;
+      local v2019=0 ;
       local v2020;
       while true do
         if (v2019==0) then
@@ -1397,19 +1397,19 @@ while true do
         end
       end
     elseif state.safeHover then
-      local v2221=0 + 0 ;
+      local v2221=0 ;
       local v2222;
       while true do
         if (v2221==1) then
           if v2222 then
-            v29(CFrame.new(v2222 + Vector3.new(0,state.hoverHeight,0 + 0 ) ));
+            v29(CFrame.new(v2222 + Vector3.new(0,state.hoverHeight,0 ) ));
           end
           break;
         end
         if (v2221==0) then
           state.underTargetPos=nil;
           v2222=v28(v349);
-          v2221=1446 -1445 ;
+          v2221=1 ;
         end
       end
     else
@@ -1417,7 +1417,7 @@ while true do
     end
   end
   v351=v33(v349) and v38(v32) ;
-  v347=6 -4 ;
+  v347=2 ;
 end
 end
 end
@@ -1429,17 +1429,17 @@ local function v77() if (type(state.GunPrep.checkMidFightAmmo)=="function") then
 end
 local v355=v70(state.gunRange);
 if ( #v355==0) then
-  local v1287=0 -0 ;
+  local v1287=0 ;
   while true do
     if (v1287==2) then
       state.routeGlidePaused=false;
       state.lastStatus="Gun Quest: Scanning for Boss/Mobs...";
-      v1287=6 -3 ;
+      v1287=3 ;
     end
     if (v1287==0) then
       state.underTargetPos=nil;
       state.bossRoomLockXZ=nil;
-      v1287=1311 -1310 ;
+      v1287=1 ;
     end
     if (v1287==1) then
       state.goldHoldPos=nil;
@@ -1452,7 +1452,7 @@ if ( #v355==0) then
   end
 end
 state.routeGlidePaused=true;
-local v357=v355[300 -299 ];
+local v357=v355[1 ];
 for v900,v901 in ipairs(v355) do
   LogMobDetails(v901);
 end
@@ -1464,17 +1464,17 @@ end
 local v360=v67(v357);
 if not v360 then
   if (v33(v357) and v38(v32)) then
-    local v1648=0 + 0 ;
+    local v1648=0 ;
     while true do
       if (v1648==0) then
         if state.underAttack then
-          local v2304=269 -269 ;
+          local v2304=0 ;
           local v2305;
           while true do
             if (v2304==0) then
               v2305=v41(v357,state.underDepth);
               if v2305 then
-                local v2502=0 + 0 ;
+                local v2502=0 ;
                 while true do
                   if (0==v2502) then
                     state.underTargetPos=v2305;
@@ -1490,7 +1490,7 @@ if not v360 then
           state.underTargetPos=nil;
         end
         if v74(v355,v357) then
-          local v2307=0 -0 ;
+          local v2307=0 ;
           while true do
             if (v2307==0) then
               state.lastStatus="Gun Quest (Pickaxe Iron) -> " .. tostring(v357.Name) ;
@@ -1504,7 +1504,7 @@ if not v360 then
   end
   local v1288=v38(v31);
   if v1288 then
-    local v1649=0 -0 ;
+    local v1649=0 ;
     while true do
       if (v1649==1) then
         if v39(v1288) then
@@ -1513,7 +1513,7 @@ if not v360 then
           while true do
             if (v2308==1) then
               if ( #v2309>0) then
-                local v2503=0 + 0 ;
+                local v2503=0 ;
                 while true do
                   if (v2503==0) then
                     v72(v1288,v2309,state.auraRange);
@@ -1553,7 +1553,7 @@ if not v360 then
         if v74(v355,v357) then
           return;
         end
-        v1649=1 + 0 ;
+        v1649=1 ;
       end
     end
   end
@@ -1578,7 +1578,7 @@ if v360 then
   local v1291=tonumber(state.bossHoverHeight) or 20 ;
   local v1292=state.dungeonFloorY or (v358.Position.Y-4) ;
   local v1293=state.bossArenaCenter;
-  if (v1293 and ((Vector3.new(v1293.X-v358.Position.X ,0 -0 ,v1293.Z-v358.Position.Z )).Magnitude>110)) then
+  if (v1293 and ((Vector3.new(v1293.X-v358.Position.X ,0 ,v1293.Z-v358.Position.Z )).Magnitude>110)) then
     v1293=nil;
   end
   if not v1293 then
@@ -1593,9 +1593,9 @@ if v360 then
   v1296.FilterType=Enum.RaycastFilterType.Exclude;
   local v1299=v24();
   v1296.FilterDescendantsInstances=(v1299 and {v1299}) or {} ;
-  local v1301=Workspace:Raycast(v1294,Vector3.new(689 -689 ,v1291 + 1 + 3 ,0 -0 ),v1296);
+  local v1301=Workspace:Raycast(v1294,Vector3.new(0 ,v1291 + 4 ,0 ),v1296);
   if v1301 then
-    v1295=math.max(1498 -1488 ,(v1301.Position.Y-v1292) -3.5 );
+    v1295=math.max(10 ,(v1301.Position.Y-v1292) -3.5 );
   end
   local v1302=Vector3.new(v1294.X,v1292 + v1295 ,v1294.Z);
   state.underTargetPos=v1302;
@@ -1627,12 +1627,12 @@ end
 if v74(v355,v357) then
   return;
 end
-local v362=v359.Position + Vector3.new(0 + 0 ,1.5 -0 ,0 -0 ) ;
+local v362=v359.Position + Vector3.new(0 ,1.5 -0 ,0 ) ;
 local v363=v358.Position;
-local v364=string.lower(v361.Name):find("shotgun",610 -609 ,true)~=nil ;
-local v365=(v364 and math.clamp(tonumber(v361:GetAttribute("Pellets") or 8 ) or 8 ,12 -8 ,1771 -1755 )) or 1 ;
+local v364=string.lower(v361.Name):find("shotgun",1 ,true)~=nil ;
+local v365=(v364 and math.clamp(tonumber(v361:GetAttribute("Pellets") or 8 ) or 8 ,4 ,16 )) or 1 ;
 local v366={};
-for v902=2 -1 ,v365 do
+for v902=1 ,v365 do
   table.insert(v366,{Start=v362,EndPos=v363,HeadShot=state.headshotOnly});
 end
 local v367,v368=pcall(function() KnitServices.ToolService.Update:Fire({"Shoot",v366});
@@ -1653,16 +1653,16 @@ while true do
   if (v370==0) then
     v371=Workspace:GetAttribute("Start_Position");
     v372=Workspace:GetAttribute("End_Position");
-    v370=1 -0 ;
+    v370=1 ;
   end
   if (v370==1) then
     if ((typeof(v371)=="Vector3") and (typeof(v372)=="Vector3")) then
-      local v1869=Vector3.new(v372.X-v371.X ,0 + 0 ,v372.Z-v371.Z );
+      local v1869=Vector3.new(v372.X-v371.X ,0 ,v372.Z-v371.Z );
       if (v1869.Magnitude>0.1) then
         return v1869.Unit;
       end
     end
-    return Vector3.new(0 -0 ,1161 -1161 ,1 + 0 );
+    return Vector3.new(0 ,0 ,1 );
   end
 end
 end
@@ -1688,7 +1688,7 @@ end
 );
 end
 end
-local function v81(v377) local v378=0 -0 ;
+local function v81(v377) local v378=0 ;
 local v379;
 local v380;
 local v381;
@@ -1702,7 +1702,7 @@ while true do
   if (v378==1) then
     v381=Workspace:GetAttribute("Start_Position");
     v382=Workspace:GetAttribute("End_Position");
-    v378=3 -1 ;
+    v378=2 ;
   end
   if (v378==2) then
     if ((typeof(v381)=="Vector3") and (typeof(v382)=="Vector3")) then
@@ -1721,14 +1721,14 @@ local function v83(v384,v385) local v386,v387,v388=nil,nil,nil;
 local v389=math.huge;
 local v390=v385 or 900 ;
 for v903,v904 in ipairs(Workspace:GetChildren()) do
-  if (v904:IsA("Model") and (tostring(v904.Name or "" ):find("DungeonGate_",1 + 0 ,true)~=nil)) then
-    local v1489=0 -0 ;
+  if (v904:IsA("Model") and (tostring(v904.Name or "" ):find("DungeonGate_",1 ,true)~=nil)) then
+    local v1489=0 ;
     local v1490;
     local v1491;
     while true do
       if (v1489==0) then
         v1490=v28(v904);
-        v1491=(v1490 and Vector3.new(v1490.X-v384.X ,0 -0 ,v1490.Z-v384.Z ).Magnitude) or math.huge ;
+        v1491=(v1490 and Vector3.new(v1490.X-v384.X ,0 ,v1490.Z-v384.Z ).Magnitude) or math.huge ;
         v1489=1;
       end
       if (1==v1489) then
@@ -1758,7 +1758,7 @@ for v903,v904 in ipairs(Workspace:GetChildren()) do
                               if (v2551==0) then
                                 v389=v2547;
                                 v386=v2505;
-                                v2551=1 + 0 ;
+                                v2551=1 ;
                               end
                             end
                           end
@@ -1779,7 +1779,7 @@ for v903,v904 in ipairs(Workspace:GetChildren()) do
 end
 return v386,v387,v388;
 end
-local function v84(v391,v392,v393) local v394=0 -0 ;
+local function v84(v391,v392,v393) local v394=0 ;
 while true do
   if (v394==0) then
     if not v391 then
@@ -1809,13 +1809,13 @@ if (v395=="PirateGold") then
 elseif (v395=="Prospector") then
   state.prospectorLapCount=0;
 elseif v82(v395) then
-  state.mobLapCount=0 -0 ;
+  state.mobLapCount=0 ;
 end
 local v400=nil;
-local v401=0 + 0 ;
-local v402=0 + 0 ;
+local v401=0 ;
+local v402=0 ;
 local v403=0;
-local v404=0 -0 ;
+local v404=0 ;
 state.connections.routeGlide=RunService.RenderStepped:Connect(function(v905) if ( not IsSessionActive() or (state.activeMode~=v395)) then
   CancelTrackedTask("routeGlide");
   state.routeGlidePaused=false;
@@ -1833,12 +1833,12 @@ if state.goldHoldPos then
       if (1==v1871) then
         v1497.Anchored=false;
         v1497.AssemblyLinearVelocity=Vector3.zero;
-        v1871=9 -7 ;
+        v1871=2 ;
       end
       if (v1871==0) then
         v42(true);
         v79(true);
-        v1871=1 + 0 ;
+        v1871=1 ;
       end
       if (2==v1871) then
         v1497.AssemblyAngularVelocity=Vector3.zero;
@@ -1890,12 +1890,12 @@ if (v1312 and v1312.room and v1312.room.Parent and not state.visitedDungeonJails
   local v1666=v1665.Magnitude;
   local v1667=v1305 * v905 ;
   if (v1666<=math.max(v1667,12)) then
-    local v2030=0 + 0 ;
+    local v2030=0 ;
     while true do
       if (v2030==0) then
         v1310=v1312.pos;
         state.visitedDungeonJails[v1312.room]=true;
-        v2030=2 -1 ;
+        v2030=1 ;
       end
       if (v2030==2) then
         v401=v1307 + 0.15 ;
@@ -1904,7 +1904,7 @@ if (v1312 and v1312.room and v1312.room.Parent and not state.visitedDungeonJails
       if (v2030==1) then
         v84(v1312.structure,v1312.pos,85);
         state.activeJailDetour=nil;
-        v2030=3 -1 ;
+        v2030=2 ;
       end
     end
   else
@@ -1916,7 +1916,7 @@ else
   local v1669=v400-v1308 ;
   local v1670=v1669.Magnitude;
   if (v1670>35) then
-    local v2031=0 + 0 ;
+    local v2031=0 ;
     local v2032;
     while true do
       if (1==v2031) then
@@ -1926,7 +1926,7 @@ else
       if (v2031==0) then
         v2032=v1305 * v905 ;
         v1310=((v1670<=v2032) and v400) or (v1308 + ((v1669/v1670) * v2032)) ;
-        v2031=1 + 0 ;
+        v2031=1 ;
       end
     end
   else
@@ -1934,11 +1934,11 @@ else
     local v2033=Workspace:GetAttribute("Start_Position");
     local v2034=Workspace:GetAttribute("End_Position");
     if ((typeof(v2033)=="Vector3") and (typeof(v2034)=="Vector3")) then
-      local v2231=0 + 0 ;
+      local v2231=0 ;
       local v2232;
       while true do
         if (v2231==0) then
-          v2232=Vector3.new(v1310.X-v2034.X ,0 -0 ,v1310.Z-v2034.Z );
+          v2232=Vector3.new(v1310.X-v2034.X ,0 ,v1310.Z-v2034.Z );
           if (v2232:Dot(v1306)>0) then
             local v2479=0;
             while true do
@@ -1947,7 +1947,7 @@ else
                   state.goldLapCount=(state.goldLapCount or 0) + 1 ;
                   LogEvent("PIRATE_GOLD","Completed search lap #" .. tostring(state.goldLapCount) );
                 elseif (v395=="Prospector") then
-                  local v2544=0 -0 ;
+                  local v2544=0 ;
                   while true do
                     if (v2544==0) then
                       state.prospectorLapCount=(state.prospectorLapCount or 0) + 1 ;
@@ -1964,7 +1964,7 @@ else
               if (0==v2479) then
                 v1310=Vector3.new(v2033.X,state.flyHeight,v2033.Z);
                 table.clear(state.visitedDungeonJails);
-                v2479=1 -0 ;
+                v2479=1 ;
               end
             end
           end
@@ -2040,7 +2040,7 @@ local v409,v410,v411,v412=nil,nil,nil,nil;
 local v413,v414,v415=nil,nil,nil;
 for v913,v914 in ipairs(v408) do
   for v1319,v1320 in ipairs(v914:GetDescendants()) do
-    local v1321=0 -0 ;
+    local v1321=0 ;
     local v1322;
     while true do
       if (0==v1321) then
@@ -2057,7 +2057,7 @@ for v913,v914 in ipairs(v408) do
           end
         elseif (v1322=="arena") then
           if not v409 then
-            local v2480=388 -388 ;
+            local v2480=0 ;
             while true do
               if (v2480==0) then
                 if v1320:IsA("Model") then
@@ -2069,7 +2069,7 @@ for v913,v914 in ipairs(v408) do
                 v409=v28(v1320);
               end
               state.bossArenaCenter=v409;
-              v2480=2 -1 ;
+              v2480=1 ;
             end
             if (v2480==1) then
               v415=v415 or v1320:GetFullName() ;
@@ -2078,7 +2078,7 @@ for v913,v914 in ipairs(v408) do
           end
         end
       elseif ( not v412 and ((v1322=="cheststep") or (v1322=="wave") or v1322:match("^wave%d+$") or v1322:find("bossroom",1,true) or v1322:find("bossarena",1,true) or (v1320:GetAttribute("BossLocked")==true) or (v1320:GetAttribute("IsBossLocked")==true))) then
-        local v2481=0 -0 ;
+        local v2481=0 ;
         while true do
           if (v2481==0) then
             v412=v28(v1320);
@@ -2122,7 +2122,7 @@ if v63() then
   end
   if ( #v1323>0) then
     state.waveStarted=true;
-    local v1672=v1323[3 -2 ];
+    local v1672=v1323[1 ];
     if (state.skipStoneBoss and v67(v1672) and v33(v1672)) then
       local v2039=0;
       local v2040;
@@ -2138,7 +2138,7 @@ if v63() then
           v2041=Vector3.new(v418.Position.X,state.flyHeight,v418.Position.Z) + (v2040 * 180) ;
           state.inDungeonSession=false;
           state.waveStarted=false;
-          v2039=776 -773 ;
+          v2039=3 ;
         end
         if (v2039==0) then
           state.underTargetPos=nil;
@@ -2157,7 +2157,7 @@ if v63() then
           state.enteredBossRoom=false;
           state._dumpedGateTree=nil;
           state.currentDungeonGate=nil;
-          v2039=10 -6 ;
+          v2039=4 ;
         end
       end
     end
@@ -2166,11 +2166,11 @@ if v63() then
       local v2043=v1672:FindFirstChild("Head") or v1672.PrimaryPart or v1672:FindFirstChildWhichIsA("BasePart",true) ;
       local v2044=state.dungeonFloorY or (v2043 and (v2043.Position.Y-4)) or v418.Position.Y ;
       local v2045=state.bossArenaCenter;
-      if (v2045 and v2043 and ((Vector3.new(v2045.X-v2043.Position.X ,853 -853 ,v2045.Z-v2043.Position.Z )).Magnitude>110)) then
+      if (v2045 and v2043 and ((Vector3.new(v2045.X-v2043.Position.X ,0 ,v2045.Z-v2043.Position.Z )).Magnitude>110)) then
         v2045=nil;
       end
       if ( not v2045 and v2043) then
-        local v2233=0 + 0 ;
+        local v2233=0 ;
         while true do
           if (0==v2233) then
             if not state.bossRoomLockXZ then
@@ -2181,7 +2181,7 @@ if v63() then
           end
         end
       end
-      local v2046=(v2045 and Vector3.new(v2045.X,v2044 + 1 + 1 ,v2045.Z)) or nil ;
+      local v2046=(v2045 and Vector3.new(v2045.X,v2044 + 2 ,v2045.Z)) or nil ;
       if v2046 then
         local v2234=0;
         local v2235;
@@ -2191,12 +2191,12 @@ if v63() then
         while true do
           if (v2234==2) then
             v2236.FilterDescendantsInstances=(v2237 and {v2237}) or {} ;
-            v2238=Workspace:Raycast(v2046,Vector3.new(0 -0 ,v2042 + 4 ,0 -0 ),v2236);
+            v2238=Workspace:Raycast(v2046,Vector3.new(0 ,v2042 + 4 ,0 ),v2236);
             v2234=3;
           end
           if (v2234==3) then
             if v2238 then
-              v2235=math.max(876 -866 ,(v2238.Position.Y-v2044) -3.5 );
+              v2235=math.max(10 ,(v2238.Position.Y-v2044) -3.5 );
             end
             state.underTargetPos=Vector3.new(v2046.X,v2044 + v2235 ,v2046.Z);
             break;
@@ -2204,7 +2204,7 @@ if v63() then
           if (v2234==1) then
             v2236.FilterType=Enum.RaycastFilterType.Exclude;
             v2237=v24();
-            v2234=5 -3 ;
+            v2234=2 ;
           end
           if (v2234==0) then
             v2235=v2042;
@@ -2225,7 +2225,7 @@ if v63() then
       local v2242=((state.activeMode=="Gun") and state.gunRange) or state.auraRange ;
       if (v2240 and (v2241>(v2242 * 0.8)) and ((v417-state.lastDungeonAction)>=0.4)) then
         state.lastDungeonAction=v417;
-        v29(CFrame.new(v2240 + Vector3.new(0,3,0 -0 ) ));
+        v29(CFrame.new(v2240 + Vector3.new(0,3,0 ) ));
       end
     end
     return true;
@@ -2237,17 +2237,17 @@ if v63() then
   end
   local v1325=v62();
   if v1325 then
-    local v1673=0 -0 ;
+    local v1673=0 ;
     local v1674;
     while true do
       if (v1673==0) then
         state.lastDungeonAction=v417;
         v1674=v28(v1325.Parent);
         if v1674 then
-          local v2327=0 + 0 ;
+          local v2327=0 ;
           while true do
             if (v2327==0) then
-              v29(CFrame.new(v1674 + Vector3.new(0 -0 ,3,104 -104 ) ));
+              v29(CFrame.new(v1674 + Vector3.new(0 ,3,0 ) ));
               task.wait(0.2);
               break;
             end
@@ -2267,7 +2267,7 @@ if v63() then
         state.inDungeonSession=false;
         state.dungeonFloorY=nil;
         state.bossArenaCenter=nil;
-        v1673=1 + 1 ;
+        v1673=2 ;
       end
       if (2==v1673) then
         state.bossRoomLockXZ=nil;
@@ -2286,7 +2286,7 @@ if v63() then
     end
   end
   if (state.waveStarted or state.enteredBossRoom) then
-    local v1675=0 + 0 ;
+    local v1675=0 ;
     while true do
       if (v1675==0) then
         state.lastStatus="Waiting for next wave / Boss...";
@@ -2302,7 +2302,7 @@ if v63() then
     local v1679=v26();
     local v1680=state.dungeonFloorY or v418.Position.Y ;
     if (v1327.gatePos and v1327.arenaPos and ((v1327.gatePos-v1327.arenaPos).Magnitude>1)) then
-      local v2047=Vector3.new(v1327.gatePos.X-v1327.arenaPos.X ,0 -0 ,v1327.gatePos.Z-v1327.arenaPos.Z ).Unit;
+      local v2047=Vector3.new(v1327.gatePos.X-v1327.arenaPos.X ,0 ,v1327.gatePos.Z-v1327.arenaPos.Z ).Unit;
       local v2048=Vector3.new(v1327.gatePos.X,v1680,v1327.gatePos.Z) + (v2047 * 8) ;
       local v2049=Vector3.new(v1327.arenaPos.X,v1680,v1327.arenaPos.Z);
       v29(CFrame.new(v2048,v2049));
@@ -2314,7 +2314,7 @@ if v63() then
       state.lastStatus="Entering Boss Room door...";
       task.wait(1);
     else
-      local v2051=0 + 0 ;
+      local v2051=0 ;
       local v2052;
       while true do
         if (v2051==3) then
@@ -2326,7 +2326,7 @@ if v63() then
           if v1679 then
             v1679:MoveTo(v2052);
           end
-          v2051=2 -0 ;
+          v2051=2 ;
         end
         if (v2051==0) then
           v2052=Vector3.new(v1327.arenaPos.X,v1680,v1327.arenaPos.Z);
@@ -2351,7 +2351,7 @@ if v63() then
           if (0==v2243) then
             state._dumpedGateTree=true;
             v2244={};
-            v2243=140 -139 ;
+            v2243=1 ;
           end
           if (v2243==1) then
             for v2444,v2445 in ipairs(state.currentDungeonGate:GetDescendants()) do
@@ -2386,7 +2386,7 @@ state.underTargetPos=nil;
 local v420=v61(true);
 if not v420 then
   if state.flyScan then
-    local v1682=0 + 0 ;
+    local v1682=0 ;
     local v1683;
     local v1684;
     while true do
@@ -2398,7 +2398,7 @@ if not v420 then
       if (v1682==0) then
         state.lastDungeonAction=v417;
         v1683=v78();
-        v1682=1 + 0 ;
+        v1682=1 ;
       end
       if (v1682==1) then
         v1684=Vector3.new(v418.Position.X,state.flyHeight,v418.Position.Z) + (v1683 * state.flyStepStuds) ;
@@ -2419,7 +2419,7 @@ end
 v79(false);
 state.lastDungeonAction=v417;
 if (state.currentDungeonGate~=v420) then
-  local v1328=0 + 0 ;
+  local v1328=0 ;
   while true do
     if (v1328==0) then
       state.currentDungeonGate=v420;
@@ -2444,8 +2444,8 @@ if (state.gateEnterTries>6) then
     end
     if (v1329==1) then
       state.currentDungeonGate=nil;
-      state.gateEnterTries=0 -0 ;
-      v1329=1 + 1 ;
+      state.gateEnterTries=0 ;
+      v1329=2 ;
     end
   end
 end
@@ -2460,17 +2460,17 @@ if (v1330 and v1331 and (v1331.Magnitude>5)) then
 end
 end
 if v424 then
-  local v1332=972 -972 ;
+  local v1332=0 ;
   local v1333;
   while true do
     if (v1332==0) then
-      v29(CFrame.new(v424 + Vector3.new(0,9 -5 ,0 + 0 ) ));
+      v29(CFrame.new(v424 + Vector3.new(0,4 ,0 ) ));
       v80(v424);
-      v1332=2 -1 ;
+      v1332=1 ;
     end
     if (v1332==1) then
       v1333=nil;
-      for v2055=1 + 0 ,5 do
+      for v2055=1 ,5 do
         v1333=v64(v420);
         if v1333 then
           break;
@@ -2478,18 +2478,18 @@ if v424 then
         v80(v424);
         task.wait(0.3);
       end
-      v1332=1303 -1301 ;
+      v1332=2 ;
     end
     if (v1332==2) then
       if v1333 then
-        local v2158=1543 -1543 ;
+        local v2158=0 ;
         local v2159;
         local v2160;
         while true do
           if (v2158==1) then
             LogEvent("DUNGEON","Entered gate: " .. v420.Name .. " (try " .. state.gateEnterTries .. ")" );
             state.lastStatus="Entered " .. v420.Name ;
-            v2158=1712 -1710 ;
+            v2158=2 ;
           end
           if (v2158==3) then
             if (v2160 and (((v2160.Position-v2159).Magnitude>15) or (LocalPlayer:GetAttribute("InDungeon")==true))) then
@@ -2498,7 +2498,7 @@ if v424 then
               state.waveStarted=false;
               state.enteredBossRoom=false;
               state.completedDungeons[v420]=true;
-              state.gateEnterTries=421 -421 ;
+              state.gateEnterTries=0 ;
               LogEvent("DUNGEON","Confirmed inside dungeon: " .. v420.Name );
             end
             break;
@@ -2511,16 +2511,16 @@ if v424 then
           if (v2158==2) then
             task.wait(1);
             v2160=v25();
-            v2158=13 -10 ;
+            v2158=3 ;
           end
         end
       elseif (state.gateEnterTries>=3) then
-        local v2330=0 -0 ;
+        local v2330=0 ;
         while true do
           if (v2330==0) then
             state.completedDungeons[v420]=true;
             LogEvent("DUNGEON","Skipped gate (no enabled Enter prompt): " .. v420.Name );
-            v2330=1 + 0 ;
+            v2330=1 ;
           end
           if (v2330==1) then
             state.lastStatus="Skipped " .. v420.Name .. " (no prompt)" ;
@@ -2532,7 +2532,7 @@ if v424 then
     end
   end
 else
-  local v1334=408 -408 ;
+  local v1334=0 ;
   while true do
     if (v1334==0) then
       LogEvent("DUNGEON","Gate not streamed yet: " .. v420.Name );
@@ -2553,7 +2553,7 @@ while true do
   if (1==v425) then
     state.wasUnderground=false;
     v42(false);
-    v425=901 -899 ;
+    v425=2 ;
   end
   if (v425==0) then
     v426=v25();
@@ -2586,7 +2586,7 @@ CancelTrackedTask("underLock");
 v88();
 state.lastStatus=v427 or "Stopped" ;
 end
-local function v90() local v433=0 + 0 ;
+local function v90() local v433=0 ;
 local v434;
 local v435;
 local v436;
@@ -2601,7 +2601,7 @@ local v444;
 while true do
   if (v433==3) then
     if state.underAttack then
-      local v1879=1086 -1086 ;
+      local v1879=0 ;
       local v1880;
       while true do
         if (v1879==0) then
@@ -2627,12 +2627,12 @@ while true do
         if (v1881==0) then
           state.underTargetPos=nil;
           v1882=v28(v438);
-          v1881=1 + 0 ;
+          v1881=1 ;
         end
         if (v1881==1) then
           v1883=v25();
           if (v1882 and v1883 and ((v1882-v1883.Position).Magnitude>(state.samuraiRange * 0.8))) then
-            v29(CFrame.new(v1882 + Vector3.new(1970 -1970 ,893 -890 ,52 -52 ) ));
+            v29(CFrame.new(v1882 + Vector3.new(0 ,3 ,0 ) ));
           end
           break;
         end
@@ -2641,7 +2641,7 @@ while true do
     v439={};
     v440=v25();
     v441=v440 and v440.Position ;
-    v433=6 -2 ;
+    v433=4 ;
   end
   if (v433==4) then
     for v1686,v1687 in ipairs(v437) do
@@ -2670,7 +2670,7 @@ while true do
         end
       end
     end
-    v433=13 -8 ;
+    v433=5 ;
   end
   if (v433==5) then
     if not v39(v442) then
@@ -2691,12 +2691,12 @@ while true do
     v434=v54();
     v435=(state.samuraiFlyHunt and math.huge) or state.samuraiRange ;
     v436=v70(v435);
-    v433=1 + 0 ;
+    v433=1 ;
   end
   if (2==v433) then
     v79(false);
-    v438=v437[1 + 0 ];
-    if v73(v438,1650 -1645 ) then
+    v438=v437[1 ];
+    if v73(v438,5 ) then
       state.underTargetPos=nil;
       return;
     end
@@ -2708,14 +2708,14 @@ while true do
   if (v433==1) then
     v437={};
     for v1692,v1693 in ipairs(v436) do
-      local v1694=0 + 0 ;
+      local v1694=0 ;
       local v1695;
       local v1696;
       while true do
         if (v1694==0) then
           v1695=state.samuraiSkipStone and (v434.level<2) and v33(v1693) ;
           v1696=state.samuraiSkipMoleMan and v34(v1693) ;
-          v1694=1 + 0 ;
+          v1694=1 ;
         end
         if (v1694==1) then
           if ( not v1695 and not v1696) then
@@ -2726,12 +2726,12 @@ while true do
       end
     end
     if ( #v437==0) then
-      local v1886=0 + 0 ;
+      local v1886=0 ;
       while true do
         if (v1886==0) then
           state.underTargetPos=nil;
           state.underLookAt=nil;
-          v1886=183 -182 ;
+          v1886=1 ;
         end
         if (v1886==1) then
           if state.wasUnderground then
@@ -2739,12 +2739,12 @@ while true do
           end
           if state.samuraiFlyHunt then
             state.routeGlidePaused=false;
-            v85("Samurai",865 + 635 );
+            v85("Samurai",1500 );
           else
             state.routeGlidePaused=true;
             state.lastStatus="Samurai: Waiting for enemies...";
           end
-          v1886=2 -0 ;
+          v1886=2 ;
         end
         if (v1886==2) then
           return;
@@ -2752,7 +2752,7 @@ while true do
       end
     end
     state.routeGlidePaused=true;
-    v433=962 -960 ;
+    v433=2 ;
   end
 end
 end
@@ -2761,8 +2761,8 @@ local function v91(v445,v446) if ( not v445 or not v445.Parent) then
 end
 local v447=string.lower(tostring(v445.Name or "" ) .. " " .. tostring(v445:GetAttribute("RealName") or "" ) .. " " .. tostring(v445:GetAttribute("AwardType") or "" ) .. " " .. tostring(v445:GetAttribute("SessionAmbientNpcType") or "" ) .. " " .. tostring(v445:GetAttribute("MutationModelName") or "" ) );
 local v448=v447:find("miner",1,true)~=nil ;
-local v449=v447:find("bandit",118 -117 ,true)~=nil ;
-local v450=v447:find("crazy",483 -482 ,true)~=nil ;
+local v449=v447:find("bandit",1 ,true)~=nil ;
+local v450=v447:find("crazy",1 ,true)~=nil ;
 if (v449 and v446 and v446.bandit.active and (v446.bandit.cur>=v446.bandit.req)) then
   v449=false;
 end
@@ -2771,7 +2771,7 @@ if (v450 and v446 and v446.crazy.active and (v446.crazy.cur>=v446.crazy.req)) th
 end
 return v449 or v450 ,v448;
 end
-local function v92() local v451=0 -0 ;
+local function v92() local v451=0 ;
 local v452;
 local v453;
 local v454;
@@ -2786,7 +2786,7 @@ local v462;
 while true do
   if (v451==4) then
     for v1697,v1698 in ipairs(v455) do
-      local v1699=0 + 0 ;
+      local v1699=0 ;
       local v1700;
       while true do
         if (v1699==0) then
@@ -2803,7 +2803,7 @@ while true do
     end
     v460=v38(v31);
     if not v460 then
-      local v1887=0 + 0 ;
+      local v1887=0 ;
       while true do
         if (0==v1887) then
           state.lastStatus="Bounty Hunter: No Sword/Cleaver found!";
@@ -2811,12 +2811,12 @@ while true do
         end
       end
     end
-    v451=5 + 0 ;
+    v451=5 ;
   end
   if (2==v451) then
     v79(false);
     v456=v455[1];
-    if v73(v456,1 + 4 ) then
+    if v73(v456,5 ) then
       local v1888=0;
       while true do
         if (v1888==0) then
@@ -2832,13 +2832,13 @@ while true do
   end
   if (v451==3) then
     if state.underAttack then
-      local v1889=0 + 0 ;
+      local v1889=0 ;
       local v1890;
       while true do
         if (v1889==0) then
           v1890=v41(v456,state.underDepth);
           if v1890 then
-            local v2363=0 -0 ;
+            local v2363=0 ;
             while true do
               if (v2363==0) then
                 state.underTargetPos=v1890;
@@ -2863,7 +2863,7 @@ while true do
         if (v1891==1) then
           v1893=v25();
           if (v1892 and v1893 and ((v1892-v1893.Position).Magnitude>(state.bountyRange * 0.8))) then
-            v29(CFrame.new(v1892 + Vector3.new(0 + 0 ,7 -4 ,0) ));
+            v29(CFrame.new(v1892 + Vector3.new(0 ,3 ,0) ));
           end
           break;
         end
@@ -2882,7 +2882,7 @@ while true do
     if not v461 then
       LogEvent("ERR","Bounty swing failed: " .. tostring(v462) );
     elseif ((tick() -state.lastAttackLog)>=3) then
-      local v2164=1710 -1710 ;
+      local v2164=0 ;
       while true do
         if (v2164==0) then
           state.lastAttackLog=tick();
@@ -2922,18 +2922,18 @@ while true do
       return;
     end
     state.routeGlidePaused=true;
-    v451=715 -713 ;
+    v451=2 ;
   end
   if (v451==0) then
     v36();
     v452=v55();
     v453=(state.bountyFlyHunt and math.huge) or state.bountyRange ;
     v454=v70(v453);
-    v451=1 -0 ;
+    v451=1 ;
   end
 end
 end
-local function v93(v463) local v464=0 + 0 ;
+local function v93(v463) local v464=0 ;
 local v465;
 while true do
   if (v464==0) then
@@ -2941,14 +2941,14 @@ while true do
       return false;
     end
     v465=string.lower(v463.Name);
-    v464=393 -392 ;
+    v464=1 ;
   end
   if (v464==1) then
-    return (v465=="pickaxe_blacksmith") or ((v465:find("blacksmith",1 + 0 ,true)~=nil) and (v465:find("pickaxe",2 -1 ,true)~=nil)) or (v465:find("hammer",1,true)~=nil) ;
+    return (v465=="pickaxe_blacksmith") or ((v465:find("blacksmith",1 ,true)~=nil) and (v465:find("pickaxe",1 ,true)~=nil)) or (v465:find("hammer",1,true)~=nil) ;
   end
 end
 end
-local function v94() local v466=0 + 0 ;
+local function v94() local v466=0 ;
 local v467;
 local v468;
 local v469;
@@ -2967,12 +2967,12 @@ while true do
       end
     end
     if ( #v469==0) then
-      local v1896=720 -720 ;
+      local v1896=0 ;
       while true do
         if (v1896==0) then
           state.underTargetPos=nil;
           state.underLookAt=nil;
-          v1896=2 -1 ;
+          v1896=1 ;
         end
         if (2==v1896) then
           return;
@@ -2982,11 +2982,11 @@ while true do
             v88();
           end
           if state.blacksmithFlyHunt then
-            local v2365=0 + 0 ;
+            local v2365=0 ;
             while true do
               if (v2365==0) then
                 state.routeGlidePaused=false;
-                v85("Blacksmith",1168 + 332 );
+                v85("Blacksmith",1500 );
                 break;
               end
             end
@@ -2994,7 +2994,7 @@ while true do
             state.routeGlidePaused=true;
             state.lastStatus="Blacksmith: Waiting for enemies...";
           end
-          v1896=7 -5 ;
+          v1896=2 ;
         end
       end
     end
@@ -3025,7 +3025,7 @@ while true do
     v472=v25();
     v473=v472 and v472.Position ;
     for v1709,v1710 in ipairs(v469) do
-      local v1711=0 + 0 ;
+      local v1711=0 ;
       local v1712;
       while true do
         if (v1711==0) then
@@ -3037,7 +3037,7 @@ while true do
         end
       end
     end
-    v466=1 + 3 ;
+    v466=4 ;
   end
   if (v466==4) then
     if ( #v471==0) then
@@ -3054,7 +3054,7 @@ while true do
     v466=5;
   end
   if (v466==2) then
-    v470=v469[1 -0 ];
+    v470=v469[1 ];
     if v73(v470,5) then
       state.underTargetPos=nil;
       return;
@@ -3079,14 +3079,14 @@ while true do
       local v1901=v28(v470);
       local v1902=v25();
       if (v1901 and v1902 and ((v1901-v1902.Position).Magnitude>(state.blacksmithRange * 0.8))) then
-        v29(CFrame.new(v1901 + Vector3.new(0,367 -364 ,0 -0 ) ));
+        v29(CFrame.new(v1901 + Vector3.new(0,3 ,0 ) ));
       end
     end
-    v466=3 -0 ;
+    v466=3 ;
   end
 end
 end
-local function v95() local v477=620 -620 ;
+local function v95() local v477=0 ;
 local v478;
 local v479;
 local v480;
@@ -3103,7 +3103,7 @@ while true do
         return v1718;
       end
     end
-    v477=16 -12 ;
+    v477=4 ;
   end
   if (v477==4) then
     return nil;
@@ -3113,7 +3113,7 @@ while true do
     if v478(v481) then
       return v481;
     end
-    v477=1667 -1664 ;
+    v477=3 ;
   end
   if (v477==0) then
     v478=nil;
@@ -3125,7 +3125,7 @@ while true do
           return false;
         end
         v1721=v1719;
-        v1720=493 -492 ;
+        v1720=1 ;
       end
       if (v1720==1) then
         while v1721 and (v1721~=Workspace) do
@@ -3158,7 +3158,7 @@ local v483=LocalPlayer and LocalPlayer:FindFirstChildOfClass("Backpack") ;
 for v915,v916 in ipairs({v482,v483}) do
   if v916 then
     for v1722,v1723 in ipairs(v916:GetChildren()) do
-      if (v1723:IsA("Tool") and ((v1723.Name=="Anvil") or string.lower(v1723.Name):find("anvil",459 -458 ,true))) then
+      if (v1723:IsA("Tool") and ((v1723.Name=="Anvil") or string.lower(v1723.Name):find("anvil",1 ,true))) then
         return v1723;
       end
     end
@@ -3191,7 +3191,7 @@ if not v39(v484) then
   end
   return false;
 end
-local v491={Vector3.new(0 -0 ,26 -18 ,0),Vector3.new(1917 -1911 ,8,0 + 0 ),Vector3.new( -6,2 + 6 ,144 -144 ),Vector3.new(1270 -1270 ,164 -156 ,6),Vector3.new(1102 -1102 ,356 -348 , -6),Vector3.new(7 + 1 ,8,8),Vector3.new( -8,1612 -1604 , -8)};
+local v491={Vector3.new(0 ,8 ,0),Vector3.new(6 ,8,0 ),Vector3.new( -6,8 ,0 ),Vector3.new(0 ,8 ,6),Vector3.new(0 ,8 , -6),Vector3.new(8 ,8,8),Vector3.new( -8,8 , -8)};
 local v492=false;
 for v918,v919 in ipairs(v491) do
   if not IsSessionActive() then
@@ -3245,13 +3245,13 @@ if not v495 then
     state.shredPauseGlide=true;
     state.lastAnvilWarp=tick();
     v79(false);
-    v29(CFrame.new(v1340 + Vector3.new(0 + 0 ,1063 -1055 ,0 + 0 ) ));
+    v29(CFrame.new(v1340 + Vector3.new(0 ,8 ,0 ) ));
     v80(v1340);
     task.wait(0.35000000000002274);
     v495=v95();
   end
   if not v495 then
-    local v1727=725 -725 ;
+    local v1727=0 ;
     while true do
       if (v1727==1) then
         state.lastStatus="Anvil not found (place Anvil on Drill)";
@@ -3271,7 +3271,7 @@ if not v495 then
             end
           end
         end
-        v1727=1898 -1897 ;
+        v1727=1 ;
       end
     end
   end
@@ -3279,11 +3279,11 @@ end
 local v496=v28(v495);
 local v497=v25();
 if (v496 and v497 and ((v497.Position-v496).Magnitude>15)) then
-  local v1341=0 -0 ;
+  local v1341=0 ;
   while true do
     if (v1341==1) then
       v79(false);
-      v29(CFrame.new(v496 + Vector3.new(0 + 0 ,1765 -1761 ,0) ));
+      v29(CFrame.new(v496 + Vector3.new(0 ,4 ,0) ));
       v1341=2;
     end
     if (v1341==2) then
@@ -3298,11 +3298,11 @@ if (v496 and v497 and ((v497.Position-v496).Magnitude>15)) then
     end
   end
 end
-for v920=2 -1 ,10 do
+for v920=1 ,10 do
   if ( not IsSessionActive() or not state.autoUpgradeAnvil) then
     break;
   end
-  local v921,v922=pcall(function() local v1342=1068 -1068 ;
+  local v921,v922=pcall(function() local v1342=0 ;
   local v1343;
   local v1344;
   while true do
@@ -3327,7 +3327,7 @@ end
 local v924=nil;
 local v925=math.huge;
 local v926=math.huge;
-local v927=0 + 0 ;
+local v927=0 ;
 for v1345,v1346 in ipairs(v922.Items) do
   local v1347=0;
   local v1348;
@@ -3359,7 +3359,7 @@ for v1345,v1346 in ipairs(v922.Items) do
 end
 if not v924 then
   if ((v927>0) and (v926==math.huge) and state.autoReturnLobbyOnAnvilMax and (game.PlaceId~=101906032112547)) then
-    local v1908=0 + 0 ;
+    local v1908=0 ;
     local v1909;
     while true do
       if (v1908==1) then
@@ -3380,7 +3380,7 @@ if not v924 then
       end
       if (2==v1908) then
         if (typeof(v1909)=="Vector3") then
-          v29(CFrame.new(v1909 + Vector3.new(0 + 0 ,39 -27 ,0 -0 ) ));
+          v29(CFrame.new(v1909 + Vector3.new(0 ,12 ,0 ) ));
           v80(v1909);
           task.wait(1.5);
         end
@@ -3394,7 +3394,7 @@ if not v924 then
   end
 end
 if ((tick() -(state.lastAnvilLog or 0))>=5) then
-  local v1910=0 + 0 ;
+  local v1910=0 ;
   while true do
     if (v1910==0) then
       state.lastAnvilLog=tick();
@@ -3406,7 +3406,7 @@ end
 break;
 end
 local v928=v924.Quote;
-local v929,v930,v931=pcall(function() local v1349=0 + 0 ;
+local v929,v930,v931=pcall(function() local v1349=0 ;
 local v1350;
 local v1351;
 local v1352;
@@ -3446,7 +3446,7 @@ while IsSessionActive() and state.autoUpgradeAnvil do
       state.autoUpgradeAnvil=false;
       LogEvent("ANVIL","Anvil Upgrade Quest Complete!");
       if ObsidianLibrary then
-        ObsidianLibrary:Notify("Anvil Upgrade Quest Complete!",15 -10 );
+        ObsidianLibrary:Notify("Anvil Upgrade Quest Complete!",5 );
       end
       break;
     end
@@ -3457,12 +3457,12 @@ end
 end
 );
 end
-local function v100() local function v499(v932) local v933=0 -0 ;
+local function v100() local function v499(v932) local v933=0 ;
 local v934;
 while true do
   if (v933==1) then
     while v934 and (v934~=Workspace) do
-      local v1911=0 -0 ;
+      local v1911=0 ;
       local v1912;
       while true do
         if (v1911==1) then
@@ -3474,7 +3474,7 @@ while true do
           if (v1912:find("^CutScene") or (v1912=="SellSpot") or (v1912=="SellPart") or (v1912=="Sell_Table") or (v1912=="TradeSell") or (v1912=="BountySell")) then
             return false;
           end
-          v1911=1 + 0 ;
+          v1911=1 ;
         end
       end
     end
@@ -3485,7 +3485,7 @@ while true do
       return false;
     end
     v934=v932;
-    v933=565 -564 ;
+    v933=1 ;
   end
 end
 end
@@ -3501,13 +3501,13 @@ local v504=v503 and v503:FindFirstChild("Fortress") ;
 local v505=v504 and v504:FindFirstChild("CraftingShack") ;
 local v506=v505 and v505:FindFirstChild("Rotators") ;
 if v506 then
-  local v1354=0 -0 ;
+  local v1354=0 ;
   local v1355;
   local v1356;
   while true do
     if (v1354==1) then
       if v1356 then
-        local v2172=36 -36 ;
+        local v2172=0 ;
         while true do
           if (v2172==0) then
             state.shredderPos=v1356.Position;
@@ -3520,7 +3520,7 @@ if v506 then
     if (v1354==0) then
       v1355=v506:FindFirstChild("ScrapShredder") or v506:FindFirstChild("ScrapCollect") ;
       v1356=v500(v1355);
-      v1354=1 -0 ;
+      v1354=1 ;
     end
   end
 end
@@ -3542,13 +3542,13 @@ for v936,v937 in ipairs(CollectionService:GetTagged("ScrapCollector")) do
 end
 for v938,v939 in ipairs(Workspace:GetDescendants()) do
   if (((v939.Name=="ScrapShredder") or (v939.Name=="ScrapCollect")) and v499(v939)) then
-    local v1513=1088 -1088 ;
+    local v1513=0 ;
     local v1514;
     while true do
       if (v1513==0) then
         v1514=v500(v939);
         if v1514 then
-          local v2262=0 + 0 ;
+          local v2262=0 ;
           while true do
             if (v2262==0) then
               state.shredderPos=v1514.Position;
@@ -3582,7 +3582,7 @@ while true do
       pcall(task.cancel,v514);
       return false,nil,nil;
     end
-    v509=244 -241 ;
+    v509=3 ;
   end
   if (v509==0) then
     v510=false;
@@ -3598,7 +3598,7 @@ while true do
   end
   );
   v515=os.clock() + (v508 or 3) ;
-  v509=3 -1 ;
+  v509=2 ;
 end
 end
 end
@@ -3622,7 +3622,7 @@ if v519 then
 end
 return nil,nil;
 end
-local function v103(v520) local v521=0 + 0 ;
+local function v103(v520) local v521=0 ;
 local v522;
 local v523;
 local v524;
@@ -3635,7 +3635,7 @@ while true do
     if (state.ignoredScrap and state.ignoredScrap[v520]) then
       return false;
     end
-    v521=1 + 0 ;
+    v521=1 ;
   end
   if (v521==1) then
     v522,v523=pcall(function() return CollectionService:HasTag(v520,"ShopItem");
@@ -3644,10 +3644,10 @@ while true do
   if (v522 and v523) then
     return false;
   end
-  v521=1 + 1 ;
+  v521=2 ;
 end
 if (4==v521) then
-  if (v524:find("scrap",1427 -1426 ,true) or v525:find("scrap",1 -0 ,true)) then
+  if (v524:find("scrap",1 ,true) or v525:find("scrap",1 ,true)) then
     return true;
   end
   return false;
@@ -3674,11 +3674,11 @@ if (v521==2) then
       end
     end
   end
-  v521=2 + 1 ;
+  v521=3 ;
 end
 end
 end
-local function v104() v85("ShredScrap",4346 -2846 );
+local function v104() v85("ShredScrap",1500 );
 end
 local function v105() local v526=v25();
 if not v526 then
@@ -3722,10 +3722,10 @@ if v535 then
   if not v531 then
     local v1741=Workspace:GetAttribute("Start_Position");
     if (typeof(v1741)=="Vector3") then
-      local v2058=0 -0 ;
+      local v2058=0 ;
       while true do
         if (v2058==0) then
-          state.goldHoldPos=v1741 + Vector3.new(494 -494 ,1 + 14 ,491 -491 ) ;
+          state.goldHoldPos=v1741 + Vector3.new(0 ,15 ,0 ) ;
           v29(CFrame.new(state.goldHoldPos));
           v2058=1;
         end
@@ -3737,19 +3737,19 @@ if v535 then
         if (v2058==1) then
           v80(v1741);
           task.wait(0.45);
-          v2058=2 + 0 ;
+          v2058=2 ;
         end
       end
     end
   end
   if v531 then
-    local v1742=0 -0 ;
+    local v1742=0 ;
     local v1743;
     while true do
       if (1==v1742) then
         v1743=false;
         if (KnitServices.CarryInventoryService and KnitServices.CarryInventoryService.DropInventory) then
-          local v2335=318 -318 ;
+          local v2335=0 ;
           local v2336;
           local v2337;
           while true do
@@ -3763,8 +3763,8 @@ if v535 then
         end
       end
       task.wait(0.2);
-      state.shredPickedCount=0 -0 ;
-      v1742=2 -0 ;
+      state.shredPickedCount=0 ;
+      v1742=2 ;
     end
     if (v1742==2) then
       state.ignoredScrap=setmetatable({},{__mode="k"});
@@ -3773,7 +3773,7 @@ if v535 then
       break;
     end
     if (v1742==0) then
-      state.goldHoldPos=v531 + Vector3.new(0 + 0 ,3 + 1 ,0 + 0 ) ;
+      state.goldHoldPos=v531 + Vector3.new(0 ,4 ,0 ) ;
       v29(CFrame.new(state.goldHoldPos));
       v80(v531);
       task.wait(0.35);
@@ -3791,12 +3791,12 @@ state.shredPauseGlide=false;
 return;
 end
 if ( #v529==0) then
-  local v1363=1250 -1250 ;
+  local v1363=0 ;
   while true do
     if (v1363==0) then
       state.goldHoldPos=nil;
       state.shredPauseGlide=false;
-      v1363=4 -3 ;
+      v1363=1 ;
     end
     if (v1363==1) then
       return;
@@ -3814,12 +3814,12 @@ for v942,v943 in ipairs(v529) do
     break;
   end
   if (v943.item and (v943.item.Parent==v527)) then
-    local v1515=0 + 0 ;
+    local v1515=0 ;
     local v1516;
     while true do
       if (v1515==3) then
         if (v943.item and (v943.item.Parent==v527)) then
-          local v2263=0 + 0 ;
+          local v2263=0 ;
           while true do
             if (v2263==0) then
               if state.ignoredScrap then
@@ -3830,12 +3830,12 @@ for v942,v943 in ipairs(v529) do
             end
           end
         else
-          local v2264=0 -0 ;
+          local v2264=0 ;
           while true do
             if (v2264==0) then
               state.shredPickedCount=(state.shredPickedCount or 0) + 1 ;
-              state.lastStatus=string.format("Picked Scrap: %s (%s/%s)",tostring(v943.item.Name),tostring((v944 or 0) + 1 + 0 ),tostring(v946));
-              v2264=1502 -1501 ;
+              state.lastStatus=string.format("Picked Scrap: %s (%s/%s)",tostring(v943.item.Name),tostring((v944 or 0) + 1 ),tostring(v946));
+              v2264=1 ;
             end
             if (v2264==1) then
               if ((tick() -state.lastAttackLog)>=3) then
@@ -3850,7 +3850,7 @@ for v942,v943 in ipairs(v529) do
       end
       if (v1515==1) then
         if v526 then
-          local v2265=0 + 0 ;
+          local v2265=0 ;
           while true do
             if (v2265==1) then
               v526.CFrame=CFrame.new(state.goldHoldPos);
@@ -3859,22 +3859,22 @@ for v942,v943 in ipairs(v529) do
             if (v2265==0) then
               v526.Anchored=false;
               v526.AssemblyLinearVelocity=Vector3.zero;
-              v2265=1033 -1032 ;
+              v2265=1 ;
             end
           end
         end
         task.wait(0.15);
-        v1515=2 -0 ;
+        v1515=2 ;
       end
       if (v1515==2) then
         v1516=false;
-        for v2177=2 -1 ,6 -4 do
+        for v2177=1 ,2 do
           if (v943.item.Parent~=v527) then
             v1516=true;
             break;
           end
           if (KnitServices.CarryInventoryService and KnitServices.CarryInventoryService.Pickup) then
-            local v2338=0 + 0 ;
+            local v2338=0 ;
             local v2339;
             local v2340;
             while true do
@@ -3888,7 +3888,7 @@ for v942,v943 in ipairs(v529) do
           end
         end
         if not v1516 then
-          pcall(function() local v2372=129 -129 ;
+          pcall(function() local v2372=0 ;
           while true do
             if (v2372==0) then
               VirtualInputManager:SendKeyEvent(true,Enum.KeyCode.F,false,game);
@@ -3912,12 +3912,12 @@ for v942,v943 in ipairs(v529) do
         task.wait(0.08000000000004093);
       end
     end
-    v1515=2 + 1 ;
+    v1515=3 ;
   end
   if (v1515==0) then
-    state.goldHoldPos=v943.pos + Vector3.new(0,2 + 0 ,0) ;
+    state.goldHoldPos=v943.pos + Vector3.new(0,2 ,0) ;
     v526=v25();
-    v1515=3 -2 ;
+    v1515=1 ;
   end
 end
 end
@@ -3936,11 +3936,11 @@ while true do
       return false;
     end
     v540=string.lower(v538.Name or "" );
-    v539=3 -2 ;
+    v539=1 ;
   end
 end
 end
-local function v107(v541) local v542=0 + 0 ;
+local function v107(v541) local v542=0 ;
 local v543;
 local v544;
 while true do
@@ -3953,7 +3953,7 @@ while true do
   end
   if (v542==1) then
     v544=string.lower(tostring(v541:GetAttribute("DisplayName") or "" ));
-    return (v543=="sword_pirate") or (v543:find("cutlass",3 -2 ,true)~=nil) or (v544=="cutlass") ;
+    return (v543=="sword_pirate") or (v543:find("cutlass",1 ,true)~=nil) or (v544=="cutlass") ;
   end
 end
 end
@@ -3975,17 +3975,17 @@ if ( #v547==0) then
         v88();
       end
       v1365=tonumber(state.mobSearchLaps) or 0 ;
-      v1364=2 + 0 ;
+      v1364=2 ;
     end
     if (v1364==0) then
       state.underTargetPos=nil;
       state.underLookAt=nil;
-      v1364=1605 -1604 ;
+      v1364=1 ;
     end
     if (2==v1364) then
       if ((state.pirateCutlassFlyHunt~=false) and (v1365>0) and ((state.mobLapCount or 0)>=v1365)) then
         if state.mobAutoReturnLobby then
-          local v2341=1817 -1817 ;
+          local v2341=0 ;
           while true do
             if (1==v2341) then
               return;
@@ -3997,7 +3997,7 @@ if ( #v547==0) then
               end
             end
             );
-            v2341=3 -2 ;
+            v2341=1 ;
           end
         end
       end
@@ -4006,7 +4006,7 @@ if ( #v547==0) then
       state.routeGlidePaused=false;
       v85("PirateCutlass",1500);
     else
-      local v2179=1306 -1306 ;
+      local v2179=0 ;
       while true do
         if (v2179==0) then
           state.routeGlidePaused=true;
@@ -4015,7 +4015,7 @@ if ( #v547==0) then
         end
       end
     end
-    v1364=3 -0 ;
+    v1364=3 ;
   end
   if (v1364==3) then
     return;
@@ -4024,9 +4024,9 @@ end
 end
 state.routeGlidePaused=true;
 v79(false);
-local v549=v547[411 -410 ];
-if v73(v549,11 -6 ) then
-  local v1366=1981 -1981 ;
+local v549=v547[1 ];
+if v73(v549,5 ) then
+  local v1366=0 ;
   while true do
     if (v1366==0) then
       state.underTargetPos=nil;
@@ -4056,7 +4056,7 @@ else
   local v1371=v25();
   local v1372=state.pirateCutlassRange or 65 ;
   if (v1370 and v1371 and ((v1370-v1371.Position).Magnitude>(v1372 * 0.8))) then
-    v29(CFrame.new(v1370 + Vector3.new(1179 -1179 ,3,1287 -1287 ) ));
+    v29(CFrame.new(v1370 + Vector3.new(0 ,3,0 ) ));
   end
 end
 local v550={};
@@ -4064,7 +4064,7 @@ local v551=v25();
 local v552=v551 and v551.Position ;
 local v553=state.pirateCutlassRange or 65 ;
 for v951,v952 in ipairs(v547) do
-  local v953=1073 -1073 ;
+  local v953=0 ;
   local v954;
   while true do
     if (v953==0) then
@@ -4081,7 +4081,7 @@ if ( #v550==0) then
 end
 local v554=v38(v107);
 if not v554 then
-  local v1373=0 + 0 ;
+  local v1373=0 ;
   while true do
     if (v1373==0) then
       state.lastStatus="Pirate: No Cutlass found!";
@@ -4109,7 +4109,7 @@ while true do
   if (v559==1) then
     v561=LocalPlayer and LocalPlayer:FindFirstChildOfClass("Backpack") ;
     v562=v24();
-    v559=4 -2 ;
+    v559=2 ;
   end
   if (v559==0) then
     v560=tonumber(LocalPlayer and LocalPlayer:GetAttribute("Pistol_Ammo") ) or 0 ;
@@ -4121,7 +4121,7 @@ while true do
         if (v1919==0) then
           v1920=tonumber(v558:GetAttribute("Ammo"));
           v1921=tonumber(v558:GetAttribute("ReserveAmmo"));
-          v1919=1 + 0 ;
+          v1919=1 ;
         end
         if (v1919==1) then
           if (v1920~=nil) then
@@ -4134,7 +4134,7 @@ while true do
         end
       end
     end
-    v559=3 -2 ;
+    v559=1 ;
   end
   if (v559==2) then
     for v1746,v1747 in ipairs({v562,v561}) do
@@ -4145,7 +4145,7 @@ while true do
           while true do
             if (v2183==0) then
               v2184=string.lower(v2182.Name or "" );
-              if (v2184:find("pistol",1 + 0 ,true) and v2184:find("ammo",1,true)) then
+              if (v2184:find("pistol",1 ,true) and v2184:find("ammo",1,true)) then
                 local v2458=tonumber(v2182:GetAttribute("Ammo") or v2182:GetAttribute("Amount") or v2182:GetAttribute("Count") ) or 1 ;
                 v560=v560 + v2458 ;
               end
@@ -4161,18 +4161,18 @@ end
 end
 local function v110(v563) local v564,v565=nil,math.huge;
 for v955,v956 in ipairs(CollectionService:GetTagged("ShopItem")) do
-  if (v956 and v956.Parent and not tostring(v956:GetFullName()):find("CutScene",4 -3 ,true)) then
-    local v1517=1587 -1587 ;
+  if (v956 and v956.Parent and not tostring(v956:GetFullName()):find("CutScene",1 ,true)) then
+    local v1517=0 ;
     local v1518;
     local v1519;
     while true do
       if (v1517==0) then
         v1518=string.lower(v956.Name or "" );
         v1519=string.lower(tostring(v956:GetAttribute("DisplayName") or "" ));
-        v1517=847 -846 ;
+        v1517=1 ;
       end
       if (v1517==1) then
-        if ((v1518:find("pistol",1,true) and v1518:find("ammo",1 -0 ,true)) or (v1519=="pistol ammo")) then
+        if ((v1518:find("pistol",1,true) and v1518:find("ammo",1 ,true)) or (v1519=="pistol ammo")) then
           local v2266=0;
           local v2267;
           while true do
@@ -4213,12 +4213,12 @@ if not v569 then
   if v566 then
     local v1748=Workspace:GetAttribute("Start_Position");
     if (typeof(v1748)=="Vector3") then
-      local v2060=0 -0 ;
+      local v2060=0 ;
       while true do
         if (v2060==1) then
-          v29(CFrame.new(v1748 + Vector3.new(0,78 -50 ,0) ));
+          v29(CFrame.new(v1748 + Vector3.new(0,28 ,0) ));
           v80(v1748);
-          v2060=5 -3 ;
+          v2060=2 ;
         end
         if (v2060==2) then
           task.wait(0.45);
@@ -4232,7 +4232,7 @@ if not v569 then
         if (v2060==0) then
           state.routeGlidePaused=true;
           v79(false);
-          v2060=1 + 0 ;
+          v2060=1 ;
         end
       end
     end
@@ -4246,7 +4246,7 @@ if not v569 then
     v88();
   end
   state.routeGlidePaused=false;
-  v85("PirateFlintlock",4769 -3269 );
+  v85("PirateFlintlock",1500 );
   if ((tick() -(state.lastAmmoFlyLog or 0))>=3) then
     state.lastAmmoFlyLog=tick();
     LogEvent("PIRATE_AMMO",string.format("Flying for Pistol_Ammo shop (Z=%.0f)",(v567 and v567.Position.Z) or 0 ));
@@ -4260,8 +4260,8 @@ end
 state.lastAmmoBuyTry=tick();
 local function v571(v957,v958) local v959,v960=nil,math.huge;
 for v1379,v1380 in ipairs(CollectionService:GetTagged("BuyPart")) do
-  if (v1380 and v1380.Parent and not tostring(v1380:GetFullName()):find("CutScene",1 -0 ,true)) then
-    local v1750=0 -0 ;
+  if (v1380 and v1380.Parent and not tostring(v1380:GetFullName()):find("CutScene",1 ,true)) then
+    local v1750=0 ;
     local v1751;
     while true do
       if (v1750==0) then
@@ -4269,7 +4269,7 @@ for v1379,v1380 in ipairs(CollectionService:GetTagged("BuyPart")) do
         if (v1751 and v957) then
           local v2343=(v1751-v957).Magnitude;
           if ((v2343<=(v958 or math.huge)) and (v2343<v960)) then
-            local v2427=0 + 0 ;
+            local v2427=0 ;
             while true do
               if (v2427==0) then
                 v960=v2343;
@@ -4287,7 +4287,7 @@ end
 return v959,v960;
 end
 local v572=v28(v569);
-local v573=v571(v572,364 -244 );
+local v573=v571(v572,120 );
 if ( not v573 and v572) then
   state.routeGlidePaused=true;
   state.underTargetPos=nil;
@@ -4295,15 +4295,15 @@ if ( not v573 and v572) then
   if state.wasUnderground then
     v88();
   end
-  v29(CFrame.new(v572 + Vector3.new(0,8,0 + 0 ) ));
+  v29(CFrame.new(v572 + Vector3.new(0,8,0 ) ));
   v80(v572);
   task.wait(0.4500000000000455);
-  v573=v571(v572,396 -276 );
+  v573=v571(v572,120 );
 end
 if not v573 then
   LogEvent("PIRATE_AMMO","BuyPart not found near Pistol_Ammo -> continuing fly");
   state.routeGlidePaused=false;
-  v85("PirateFlintlock",87 + 1413 );
+  v85("PirateFlintlock",1500 );
   state.lastStatus="Flying to find Pistol Ammo shop...";
   return true;
 end
@@ -4322,11 +4322,11 @@ if state.wasUnderground then
   v88();
 end
 v79(false);
-v29(CFrame.new(v576 + Vector3.new(0 + 0 ,13 -9 ,591 -591 ) ));
+v29(CFrame.new(v576 + Vector3.new(0 ,4 ,0 ) ));
 v80(v576);
 task.wait(0.25);
-local v581=1761 -1761 ;
-for v961=1,1839 -1829 do
+local v581=0 ;
+for v961=1,10 do
   if not IsSessionActive() then
     break;
   end
@@ -4344,14 +4344,14 @@ for v961=1,1839 -1829 do
   LogEvent("PIRATE_AMMO","Dragging Pistol_Ammo to Purchase_Table...");
   local v963,v964=v101(function() return KnitServices.DragService:Request(v962):await();
 end
-,547 -545 );
+,2 );
 LogEvent("PIRATE_AMMO",string.format("DragService:Request -> ok=%s res=%s",tostring(v963),tostring(v964)));
 task.wait(0.1);
-for v1387=1,1350 -1347 do
-  local v1388=0 + 0 ;
+for v1387=1,3 do
+  local v1388=0 ;
   while true do
     if (v1388==0) then
-      pcall(function() local v2061=0 -0 ;
+      pcall(function() local v2061=0 ;
       local v2062;
       while true do
         if (v2061==0) then
@@ -4387,7 +4387,7 @@ pcall(function() KnitServices.DragService:Cancel(false);
 end
 );
 local v965=0;
-for v1389=428 -427 ,1 + 9 do
+for v1389=1 ,10 do
   v965=tonumber(v573:GetAttribute("Cost")) or 0 ;
   if (v965>0) then
     break;
@@ -4397,9 +4397,9 @@ end
 local v966,v967,v968=v101(function() local v1390,v1391,v1392=KnitServices.ShopService:Buy(v573):await();
 return v1390 and v1391 ,v1392;
 end
-,9 -6 );
+,3 );
 if not (v966 and (v967~=false)) then
-  local v1521=512 -512 ;
+  local v1521=0 ;
   local v1522;
   while true do
     if (v1521==0) then
@@ -4417,7 +4417,7 @@ local v970=(v962 and v962.Parent and not CollectionService:HasTag(v962,"ShopItem
 if ( not v970 and v969) then
   for v1752,v1753 in ipairs(v969:GetChildren()) do
     local v1754=string.lower(v1753.Name or "" );
-    if (v1754:find("pistol",1 + 0 ,true) and v1754:find("ammo",1 -0 ,true) and not CollectionService:HasTag(v1753,"ShopItem")) then
+    if (v1754:find("pistol",1 ,true) and v1754:find("ammo",1 ,true) and not CollectionService:HasTag(v1753,"ShopItem")) then
       local v2063=v28(v1753);
       if (v2063 and ((v2063-v576).Magnitude<=30)) then
         v970=v1753;
@@ -4429,10 +4429,10 @@ end
 if v970 then
   local v1523=v28(v970);
   if v1523 then
-    local v1922=0 -0 ;
+    local v1922=0 ;
     while true do
       if (v1922==0) then
-        v29(CFrame.new(v1523 + Vector3.new(0 + 0 ,5 -3 ,0) ));
+        v29(CFrame.new(v1523 + Vector3.new(0 ,2 ,0) ));
         task.wait(0.09999999999990905);
         break;
       end
@@ -4441,16 +4441,16 @@ if v970 then
   if (KnitServices.CarryInventoryService and KnitServices.CarryInventoryService.Pickup) then
     v101(function() return KnitServices.CarryInventoryService:Pickup(v970):await();
   end
-  ,2 + 0 );
+  ,2 );
 end
 task.wait(0.1);
 if (v970.Parent==v969) then
-  pcall(function() local v2064=0 -0 ;
+  pcall(function() local v2064=0 ;
   while true do
     if (0==v2064) then
       VirtualInputManager:SendKeyEvent(true,Enum.KeyCode.F,false,game);
       task.wait(0.05);
-      v2064=484 -483 ;
+      v2064=1 ;
     end
     if (v2064==1) then
       VirtualInputManager:SendKeyEvent(false,Enum.KeyCode.F,false,game);
@@ -4461,7 +4461,7 @@ end
 );
 task.wait(0.15);
 end
-v581=v581 + 1 + 0 ;
+v581=v581 + 1 ;
 end
 LogEvent("PIRATE_AMMO",string.format("Buy Pistol_Ammo #%d (Cost=%d) -> ok=%s res=%s err=%s",v581,v965,tostring(v966),tostring(v967),tostring(v968)));
 if ((v965<=0) and not v970) then
@@ -4498,18 +4498,18 @@ if v593 then
 end
 v586.FilterDescendantsInstances=v590;
 local v595=v585 and ((v585:GetAttribute("SessionDungeonId")~=nil) or (v585:GetAttribute("DungeonWaveNpc")==true)) ;
-local v596=Workspace:Raycast(v584,Vector3.new(0 + 0 ,55,1190 -1190 ),v586);
+local v596=Workspace:Raycast(v584,Vector3.new(0 ,55,0 ),v586);
 local v597=state.flyHeight or 70 ;
 local v598={};
 if (v595 or v596) then
-  local v1394=0 + 0 ;
+  local v1394=0 ;
   local v1395;
   local v1396;
   local v1397;
   while true do
     if (v1394==2) then
-      for v2065,v2066 in ipairs({10 -2 ,610 -596 }) do
-        for v2185=0 -0 ,7 do
+      for v2065,v2066 in ipairs({8 ,14 }) do
+        for v2185=0 ,7 do
           local v2186=v2185 * (math.pi/4) ;
           table.insert(v598,Vector3.new(v584.X + (math.cos(v2186) * v2066) ,v1397,v584.Z + (math.sin(v2186) * v2066) ));
         end
@@ -4519,20 +4519,20 @@ if (v595 or v596) then
     if (v1394==1) then
       v1397=math.max(v584.Y + 3 ,math.min(v584.Y + 5 ,v1395));
       table.insert(v598,Vector3.new(v584.X,v1396,v584.Z));
-      v1394=5 -3 ;
+      v1394=2 ;
     end
     if (0==v1394) then
       v1395=(v596 and (v596.Position.Y-3)) or (v584.Y + 8) ;
-      v1396=math.max(v584.Y + 1 + 2 ,math.min(v584.Y + 6 ,v1395));
-      v1394=719 -718 ;
+      v1396=math.max(v584.Y + 3 ,math.min(v584.Y + 6 ,v1395));
+      v1394=1 ;
     end
   end
 else
-  v598={Vector3.new(v584.X,v597,v584.Z),Vector3.new(v584.X + 12 ,v597,v584.Z),Vector3.new(v584.X-12 ,v597,v584.Z),Vector3.new(v584.X,v597,v584.Z + 12 ),Vector3.new(v584.X,v597,v584.Z-12 ),Vector3.new(v584.X,math.max(v597-20 ,v584.Y + 25 ),v584.Z),Vector3.new(v584.X,math.max(v597-32 ,v584.Y + 12 + 6 ),v584.Z),Vector3.new(v584.X,v584.Y + 14 ,v584.Z)};
-  for v1524,v1525 in ipairs({599 -585 ,22}) do
-    local v1526=v584.Y + 9 + 7 ;
-    for v1755=0 -0 ,581 -574 do
-      local v1756=1501 -1501 ;
+  v598={Vector3.new(v584.X,v597,v584.Z),Vector3.new(v584.X + 12 ,v597,v584.Z),Vector3.new(v584.X-12 ,v597,v584.Z),Vector3.new(v584.X,v597,v584.Z + 12 ),Vector3.new(v584.X,v597,v584.Z-12 ),Vector3.new(v584.X,math.max(v597-20 ,v584.Y + 25 ),v584.Z),Vector3.new(v584.X,math.max(v597-32 ,v584.Y + 18 ),v584.Z),Vector3.new(v584.X,v584.Y + 14 ,v584.Z)};
+  for v1524,v1525 in ipairs({14 ,22}) do
+    local v1526=v584.Y + 16 ;
+    for v1755=0 ,7 do
+      local v1756=0 ;
       local v1757;
       while true do
         if (v1756==0) then
@@ -4552,9 +4552,9 @@ for v971,v972 in ipairs(v598) do
   local v977;
   while true do
     if (v973==0) then
-      v974=v972 + Vector3.new(0 -0 ,1.5,875 -875 ) ;
+      v974=v972 + Vector3.new(0 ,1.5,0 ) ;
       v975=v584-v974 ;
-      v973=1 + 0 ;
+      v973=1 ;
     end
     if (v973==1) then
       v976=Workspace:Raycast(v974,v975,v586);
@@ -4571,7 +4571,7 @@ for v971,v972 in ipairs(v598) do
 end
 return nil;
 end
-local function v113() local v599=0 + 0 ;
+local function v113() local v599=0 ;
 local v600;
 local v601;
 local v602;
@@ -4593,14 +4593,14 @@ while true do
       return;
     end
     v605,v606,v607=nil,nil,nil;
-    v599=6 -2 ;
+    v599=4 ;
   end
   if (5==v599) then
     v604.Anchored=false;
     v604.AssemblyLinearVelocity=Vector3.zero;
     v604.CFrame=CFrame.new(v607,v606.Position);
-    v608=v604.Position + Vector3.new(0 -0 ,1.5 + 0 ,0) ;
-    v599=3 + 3 ;
+    v608=v604.Position + Vector3.new(0 ,1.5 + 0 ,0) ;
+    v599=6 ;
   end
   if (v599==4) then
     for v1758,v1759 in ipairs(v603) do
@@ -4632,7 +4632,7 @@ while true do
     end
     state.underLookAt=v606.Position;
     state.underTargetPos=v607;
-    v599=6 -1 ;
+    v599=5 ;
   end
   if (v599==6) then
     v609=v606.Position;
@@ -4681,12 +4681,12 @@ if (2==v599) then
       v88();
     end
     if state.pirateFlyHunt then
-      local v2187=0 -0 ;
+      local v2187=0 ;
       while true do
         if (v2187==0) then
           state.routeGlidePaused=false;
           v85("PirateFlintlock",900);
-          v2187=1550 -1549 ;
+          v2187=1 ;
         end
         if (v2187==1) then
           if ((tick() -(state.lastPirateFlyLog or 0))>=3) then
@@ -4700,7 +4700,7 @@ if (2==v599) then
               if (v2462==0) then
                 state.lastPirateFlyLog=tick();
                 v2463=v25();
-                v2462=1 -0 ;
+                v2462=1 ;
               end
             end
           end
@@ -4708,7 +4708,7 @@ if (2==v599) then
         end
       end
     else
-      local v2188=0 -0 ;
+      local v2188=0 ;
       while true do
         if (v2188==0) then
           state.routeGlidePaused=true;
@@ -4719,11 +4719,11 @@ if (2==v599) then
     end
     return;
   end
-  v599=11 -8 ;
+  v599=3 ;
 end
 if (v599==1) then
   if state.autoBuyPistolAmmo then
-    local v1927=0 -0 ;
+    local v1927=0 ;
     local v1928;
     while true do
       if (v1927==0) then
@@ -4743,13 +4743,13 @@ if (v599==1) then
     return;
   end
   if state.autoReload then
-    local v1930=1947 -1947 ;
+    local v1930=0 ;
     local v1931;
     while true do
       if (v1930==0) then
         v1931=v43(v600);
         if ((v1931~=nil) and (v1931<=0)) then
-          local v2381=1479 -1479 ;
+          local v2381=0 ;
           while true do
             if (v2381==1) then
               return;
@@ -4766,7 +4766,7 @@ if (v599==1) then
     end
   end
   v601=(state.pirateFlyHunt and math.huge) or state.pirateRange ;
-  v599=5 -3 ;
+  v599=2 ;
 end
 if (v599==0) then
   if not KnitServices.ToolService then
@@ -4784,7 +4784,7 @@ if (v599==0) then
     state.lastStatus="Pirate: No Flintlock found!";
     return;
   end
-  v599=1 + 0 ;
+  v599=1 ;
 end
 end
 end
@@ -4796,7 +4796,7 @@ for v978,v979 in ipairs(Workspace:GetDescendants()) do
     local v1538=tostring(v979:GetAttribute("Module") or "" );
     local v1539=tostring(v979:GetFullName());
     local v1540=v1539:find("TradingCampTutorial",1,true)~=nil ;
-    if ( not v1540 and ((v1538=="TradingPost") or (v1538=="BountyPost") or v1539:find("TradingPost",1 + 0 ,true))) then
+    if ( not v1540 and ((v1538=="TradingPost") or (v1538=="BountyPost") or v1539:find("TradingPost",1 ,true))) then
       local v1933=v979:FindFirstAncestorWhichIsA("BasePart");
       if v1933 then
         local v2190=0;
@@ -4805,7 +4805,7 @@ for v978,v979 in ipairs(Workspace:GetDescendants()) do
           if (v2190==0) then
             v2191=(v1933.Position-v614).Magnitude;
             if (v2191<v617) then
-              local v2464=0 -0 ;
+              local v2464=0 ;
               while true do
                 if (v2464==1) then
                   v616=v979;
@@ -4814,7 +4814,7 @@ for v978,v979 in ipairs(Workspace:GetDescendants()) do
                 if (v2464==0) then
                   v617=v2191;
                   v615=v1933;
-                  v2464=3 -2 ;
+                  v2464=1 ;
                 end
               end
             end
@@ -4831,7 +4831,7 @@ if (v615 and v616) then
 end
 return v615,v616;
 end
-local function v115(v618) local v619=0 + 0 ;
+local function v115(v618) local v619=0 ;
 local v620;
 local v621;
 local v622;
@@ -4845,7 +4845,7 @@ while true do
     end
     v622=string.lower(tostring(v618.Name or "" ));
     v623=string.lower(tostring(v618:GetAttribute("DisplayName") or "" ));
-    v619=2 + 0 ;
+    v619=2 ;
   end
   if (3==v619) then
     if ((v618:GetAttribute("Mutation_Gold")==true) or (v618:GetAttribute("Mutation_Golden")==true)) then
@@ -4853,14 +4853,14 @@ while true do
     end
     for v1762,v1763 in ipairs({"Mutations","OreType","SessionOreType","DisplayName","DisplayCategory","Category","Class"}) do
       local v1764=v618:GetAttribute(v1763);
-      if ((v1764~=nil) and string.lower(tostring(v1764)):find("gold",1 + 0 ,true)) then
+      if ((v1764~=nil) and string.lower(tostring(v1764)):find("gold",1 ,true)) then
         return true;
       end
     end
-    if (v622:find("gold",1 + 0 ,true) or v623:find("gold",1 + 0 ,true)) then
+    if (v622:find("gold",1 ,true) or v623:find("gold",1 ,true)) then
       return true;
     end
-    v619=5 -1 ;
+    v619=4 ;
   end
   if (v619==0) then
     if ( not v618 or not v618.Parent) then
@@ -4872,7 +4872,7 @@ while true do
     v620,v621=pcall(function() return CollectionService:HasTag(v618,"ShopItem");
   end
   );
-  v619=1 -0 ;
+  v619=1 ;
 end
 if (v619==4) then
   return false;
@@ -4880,7 +4880,7 @@ end
 if (v619==2) then
   v624=string.lower(tostring(v618:GetAttribute("Category") or v618:GetAttribute("DisplayCategory") or v618:GetAttribute("ItemType") or "" ));
   v625=string.lower(tostring(v618:GetAttribute("Class") or "" ));
-  if (v624:find("sword",3 -2 ,true) or v624:find("pickaxe",1 + 0 ,true) or v624:find("armor",1 -0 ,true) or v624:find("gun",1 + 0 ,true) or v624:find("ammo",1,true) or v624:find("weapon",1,true) or v622:find("sword",1,true) or v622:find("pickaxe",1,true) or v622:find("helmet",1 + 0 ,true) or v622:find("chest",1 + 0 ,true) or v622:find("legs",3 -2 ,true) or v622:find("flintlock",1,true)) then
+  if (v624:find("sword",1 ,true) or v624:find("pickaxe",1 ,true) or v624:find("armor",1 ,true) or v624:find("gun",1 ,true) or v624:find("ammo",1,true) or v624:find("weapon",1,true) or v622:find("sword",1,true) or v622:find("pickaxe",1,true) or v622:find("helmet",1 ,true) or v622:find("chest",1 ,true) or v622:find("legs",1 ,true) or v622:find("flintlock",1,true)) then
     return false;
   end
   v619=3;
@@ -4905,7 +4905,7 @@ if ( not v633 or not v632 or not v632.Parent) then
     if (v1401==0) then
       v1402=v633 or Workspace:GetAttribute("Start_Position") ;
       if (typeof(v1402)=="Vector3") then
-        local v2192=0 + 0 ;
+        local v2192=0 ;
         while true do
           if (v2192==2) then
             v631,v632=v114();
@@ -4913,8 +4913,8 @@ if ( not v633 or not v632 or not v632.Parent) then
             break;
           end
           if (0==v2192) then
-            state.goldHoldPos=v1402 + Vector3.new(0 + 0 ,59 -47 ,0) ;
-            v29(CFrame.new(v1402 + Vector3.new(0,12,831 -831 ) ));
+            state.goldHoldPos=v1402 + Vector3.new(0 ,12 ,0) ;
+            v29(CFrame.new(v1402 + Vector3.new(0,12,0 ) ));
             v2192=1;
           end
           if (v2192==1) then
@@ -4929,13 +4929,13 @@ if ( not v633 or not v632 or not v632.Parent) then
   end
 end
 local v634=false;
-local v635=0 + 0 ;
+local v635=0 ;
 if (v633 and v632 and v632.Parent) then
   local v1403=v25();
   if (v1403 and ((v1403.Position-v633).Magnitude>90)) then
     local v1765=Vector3.new(v1403.Position.X,math.max(v1403.Position.Y,state.flyHeight or 80 ),v1403.Position.Z);
-    local v1766=Vector3.new(v633.X,math.max(v633.Y + 1 + 3 ,state.flyHeight or 80 ),v633.Z);
-    local v1767=1357 -157 ;
+    local v1766=Vector3.new(v633.X,math.max(v633.Y + 4 ,state.flyHeight or 80 ),v633.Z);
+    local v1767=1200 ;
     local v1768=false;
     local v1769=os.clock();
     local v1770=RunService.RenderStepped:Connect(function(v1934) v1934=math.min(math.max(v1934 or 0 ,0),0.05 -0 );
@@ -4967,7 +4967,7 @@ if (v633 and v632 and v632.Parent) then
   end
   );
   while not v1768 and IsSessionActive() and ((os.clock() -v1769)<8) do
-    local v1944=0 + 0 ;
+    local v1944=0 ;
     while true do
       if (v1944==0) then
         v80(v1765);
@@ -4980,41 +4980,41 @@ if (v633 and v632 and v632.Parent) then
     v1770:Disconnect();
   end
 end
-state.goldHoldPos=v633 + Vector3.new(0 -0 ,2 + 0 ,0) ;
+state.goldHoldPos=v633 + Vector3.new(0 ,2 ,0) ;
 local v1405=RunService.RenderStepped:Connect(function() local v1541=v25();
 if v1541 then
-  local v1945=1807 -1807 ;
+  local v1945=0 ;
   while true do
     if (v1945==2) then
       v1541.AssemblyAngularVelocity=Vector3.zero;
-      v1541.CFrame=CFrame.new(v633 + Vector3.new(0 + 0 ,2,0 -0 ) );
+      v1541.CFrame=CFrame.new(v633 + Vector3.new(0 ,2,0 ) );
       break;
     end
     if (v1945==0) then
       v42(true);
       v79(true);
-      v1945=1 + 0 ;
+      v1945=1 ;
     end
     if (v1945==1) then
       v1541.Anchored=false;
       v1541.AssemblyLinearVelocity=Vector3.zero;
-      v1945=471 -469 ;
+      v1945=2 ;
     end
   end
 end
 end
 );
-for v1542=1 + 0 ,163 -160 do
+for v1542=1 ,3 do
   v80(v633);
   task.wait(0.25);
 end
 if (KnitServices.ShopService and v632) then
   local v1771,v1772,v1773=false,nil,nil;
   local v1774=0;
-  for v1946=1 + 0 ,1019 -1016 do
-    state.sellWid=(state.sellWid or 0) + 1 + 0 ;
+  for v1946=1 ,3 do
+    state.sellWid=(state.sellWid or 0) + 1 ;
     v1774=state.sellWid;
-    v1771,v1772,v1773=v101(function() local v2067=0 -0 ;
+    v1771,v1772,v1773=v101(function() local v2067=0 ;
     local v2068;
     local v2069;
     local v2070;
@@ -5025,7 +5025,7 @@ if (KnitServices.ShopService and v632) then
       end
     end
   end
-  ,1036 -1033 );
+  ,3 );
   if (v1771 and (type(v1772)=="table")) then
     break;
   end
@@ -5041,7 +5041,7 @@ if (v1771 and (type(v1772)=="table") and (type(v1772.Items)=="table")) then
     return false;
   end
   local v2195=string.lower(tostring(v2194.Source or v2194.Container or v2194.Storage or "" ));
-  if (v2195:find("hotbar",1 -0 ,true) or v2195:find("equip",1 + 0 ,true) or v2195:find("tool",1,true)) then
+  if (v2195:find("hotbar",1 ,true) or v2195:find("equip",1 ,true) or v2195:find("tool",1,true)) then
     return false;
   end
   local v2196=string.lower(table.concat({tostring(v2194.Name or "" ),tostring(v2194.DisplayName or "" ),tostring(v2194.Category or "" ),tostring(v2194.DisplayCategory or "" ),tostring(v2194.ItemType or "" ),tostring(v2194.Class or "" ),tostring(v2194.Id or "" )}," "));
@@ -5061,7 +5061,7 @@ for v2197,v2198 in ipairs(v1772.Items) do
   end
 end
 if ( #v2072>0) then
-  local v2277=1282 -1282 ;
+  local v2277=0 ;
   local v2278;
   local v2279;
   while true do
@@ -5076,7 +5076,7 @@ if ( #v2072>0) then
         end
       end
     end
-    ,8 -5 );
+    ,3 );
     v634=v2278 and (v2279~=false) ;
     break;
   end
@@ -5091,7 +5091,7 @@ end
 end
 task.wait(0.2);
 if v634 then
-  state.pirateGoldPickedCount=1766 -1766 ;
+  state.pirateGoldPickedCount=0 ;
   state.ignoredGold=setmetatable({},{__mode="k"});
   state.lastStatus=string.format("Sold %d Gold Items!",v635);
 else
@@ -5103,7 +5103,7 @@ if v1405 then
   v1405:Disconnect();
 end
 else
-  local v1406=491 -491 ;
+  local v1406=0 ;
   while true do
     if (v1406==0) then
       state.goldSellSource=nil;
@@ -5117,7 +5117,7 @@ v42(false);
 v79(false);
 local v637=v25();
 if v637 then
-  local v1407=0 -0 ;
+  local v1407=0 ;
   while true do
     if (0==v1407) then
       v637.Anchored=false;
@@ -5153,7 +5153,7 @@ end
 local v983=LocalPlayer and LocalPlayer:FindFirstChild("Backpack") ;
 if v983 then
   for v1782,v1783 in ipairs(v983:GetChildren()) do
-    if (v1783:IsA("Tool") and string.lower(v1783.Name):find("shotgun",1 -0 ,true)) then
+    if (v1783:IsA("Tool") and string.lower(v1783.Name):find("shotgun",1 ,true)) then
       return v1783;
     end
   end
@@ -5166,7 +5166,7 @@ local v986=(v984 and tonumber(v43(v984))) or 0 ;
 return v985 + v986 ;
 end
 ;
-v638.isSellable=function(v987) local v988=0 -0 ;
+v638.isSellable=function(v987) local v988=0 ;
 local v989;
 local v990;
 local v991;
@@ -5183,13 +5183,13 @@ while true do
     if v989:find("CutScene",1,true) then
       return false;
     end
-    v988=1010 -1009 ;
+    v988=1 ;
   end
   if (v988==2) then
-    if (v991:find("ammo",1,true) or v991:find("gun",1 + 0 ,true) or v991:find("weapon",1,true) or v991:find("armor",2 -1 ,true) or v991:find("tool",1,true)) then
+    if (v991:find("ammo",1,true) or v991:find("gun",1 ,true) or v991:find("weapon",1,true) or v991:find("armor",1 ,true) or v991:find("tool",1,true)) then
       return false;
     end
-    if (v992:find("ammo",4 -3 ,true) or v992:find("shotgun",652 -651 ,true) or v992:find("rifle",1,true) or v992:find("pistol",2 -1 ,true)) then
+    if (v992:find("ammo",1 ,true) or v992:find("shotgun",1 ,true) or v992:find("rifle",1,true) or v992:find("pistol",1 ,true)) then
       return false;
     end
     return true;
@@ -5201,16 +5201,16 @@ while true do
     end
     v991=string.lower(tostring(v987:GetAttribute("Category") or v987:GetAttribute("DisplayCategory") or "" ));
     v992=string.lower(tostring(v987.Name or "" ));
-    v988=2 + 0 ;
+    v988=2 ;
   end
 end
 end
 ;
 v638.findShopItem=function(v993,v994) local v995,v996=nil,math.huge;
 for v1409,v1410 in ipairs(CollectionService:GetTagged("ShopItem")) do
-  if (v1410 and v1410.Parent and not tostring(v1410:GetFullName()):find("CutScene",172 -171 ,true)) then
+  if (v1410 and v1410.Parent and not tostring(v1410:GetFullName()):find("CutScene",1 ,true)) then
     if v994(v1410) then
-      local v2073=0 -0 ;
+      local v2073=0 ;
       local v2074;
       while true do
         if (v2073==0) then
@@ -5238,7 +5238,7 @@ local v1001=v25();
 local v1002=(v1001 and v1001.Position) or Vector3.zero ;
 local v1003=v638.findShopItem(v1002,v997);
 if not v1003 then
-  local v1543=0 -0 ;
+  local v1543=0 ;
   local v1544;
   while true do
     if (v1543==0) then
@@ -5246,7 +5246,7 @@ if not v1003 then
       if (typeof(v1544)=="Vector3") then
         state.routeGlidePaused=true;
         v79(false);
-        v29(CFrame.new(v1544 + Vector3.new(241 -241 ,28,0 + 0 ) ));
+        v29(CFrame.new(v1544 + Vector3.new(0 ,28,0 ) ));
         v80(v1544);
         task.wait(0.5);
         v1001=v25();
@@ -5259,21 +5259,21 @@ end
 if not v1003 then
   state.routeGlidePaused=false;
   if (state.activeMode=="Gun") then
-    v85("Gun",2899 -1399 );
+    v85("Gun",1500 );
   end
   state.lastStatus="Flying to find " .. tostring(v999) .. " shop..." ;
   return true;
 end
 local function v1004(v1411,v1412) local v1413,v1414=nil,math.huge;
 for v1547,v1548 in ipairs(CollectionService:GetTagged("BuyPart")) do
-  if (v1548 and v1548.Parent and not tostring(v1548:GetFullName()):find("CutScene",1 -0 ,true)) then
-    local v1952=0 -0 ;
+  if (v1548 and v1548.Parent and not tostring(v1548:GetFullName()):find("CutScene",1 ,true)) then
+    local v1952=0 ;
     local v1953;
     while true do
       if (v1952==0) then
         v1953=v28(v1548);
         if (v1953 and v1411) then
-          local v2384=0 + 0 ;
+          local v2384=0 ;
           local v2385;
           while true do
             if (v2384==0) then
@@ -5294,16 +5294,16 @@ end
 return v1413;
 end
 local v1005=v28(v1003);
-local v1006=v1004(v1005,77 + 43 );
+local v1006=v1004(v1005,120 );
 if ( not v1006 and v1005) then
   state.routeGlidePaused=true;
   if state.wasUnderground then
     v88();
   end
-  v29(CFrame.new(v1005 + Vector3.new(0 + 0 ,1 + 7 ,0) ));
+  v29(CFrame.new(v1005 + Vector3.new(0 ,8 ,0) ));
   v80(v1005);
   task.wait(0.45);
-  v1006=v1004(v1005,19 + 101 );
+  v1006=v1004(v1005,120 );
 end
 if not v1006 then
   local v1550=0;
@@ -5314,9 +5314,9 @@ if not v1006 then
     if (v1550==0) then
       state.routeGlidePaused=false;
       if (state.activeMode=="Gun") then
-        v85("Gun",2771 -1271 );
+        v85("Gun",1500 );
       end
-      v1550=1235 -1234 ;
+      v1550=1 ;
     end
   end
 end
@@ -5333,11 +5333,11 @@ if state.wasUnderground then
   v88();
 end
 v79(false);
-v29(CFrame.new(v1009 + Vector3.new(0 + 0 ,10 -6 ,0) ));
+v29(CFrame.new(v1009 + Vector3.new(0 ,4 ,0) ));
 v80(v1009);
 task.wait(0.25);
-local v1013=968 -968 ;
-for v1415=802 -801 ,v998 or 1 do
+local v1013=0 ;
+for v1415=1 ,v998 or 1 do
   if not IsSessionActive() then
     break;
   end
@@ -5358,9 +5358,9 @@ for v1415=802 -801 ,v998 or 1 do
   state.lastStatus=string.format("Buying %s (#%d)...",tostring(v999),v1013 + 1 );
   v101(function() return KnitServices.DragService:Request(v1416):await();
 end
-,330 -328 );
+,2 );
 task.wait(0.1);
-for v1551=1,850 -847 do
+for v1551=1,3 do
   pcall(function() local v1785=CFrame.new(v1009 + Vector3.new(0,2.2,0) );
   if v1416:IsA("Model") then
     local v2076=0;
@@ -5386,8 +5386,8 @@ end
 pcall(function() KnitServices.DragService:Cancel(false);
 end
 );
-local v1418=1686 -1686 ;
-for v1552=1,1682 -1672 do
+local v1418=0 ;
+for v1552=1,10 do
   v1418=tonumber(v1006:GetAttribute("Cost")) or 0 ;
   if (v1418>0) then
     break;
@@ -5397,7 +5397,7 @@ end
 local v1419,v1420=v101(function() local v1553,v1554=KnitServices.ShopService:Buy(v1006):await();
 return v1553 and v1554 ;
 end
-,13 -10 );
+,3 );
 if not (v1419 and (v1420~=false)) then
   local v1786=v1006:FindFirstChildWhichIsA("ProximityPrompt",true) or (v1007 and v1007:FindFirstChild("Register") and v1007.Register:FindFirstChildWhichIsA("ProximityPrompt",true)) ;
   if (v1786 and (typeof(fireproximityprompt)=="function")) then
@@ -5438,18 +5438,18 @@ if v1422 then
     if (KnitServices.CarryInventoryService and KnitServices.CarryInventoryService.Pickup) then
       v101(function() return KnitServices.CarryInventoryService:Pickup(v1422):await();
     end
-    ,1 + 1 );
+    ,2 );
   end
   task.wait(0.12);
-  v1787=8 -6 ;
+  v1787=2 ;
 end
 if (v1787==0) then
   v1788=v28(v1422);
   if v1788 then
-    v29(CFrame.new(v1788 + Vector3.new(494 -494 ,2 + 0 ,363 -363 ) ));
+    v29(CFrame.new(v1788 + Vector3.new(0 ,2 ,0 ) ));
     task.wait(0.12);
   end
-  v1787=1 + 0 ;
+  v1787=1 ;
 end
 end
 end
@@ -5471,7 +5471,7 @@ local v1016=v638.getCoins();
 local v1017,v1018=v102();
 local v1019=v1018 or 15 ;
 if (v1017 and (v1017>=v1019)) then
-  local v1555=1658 -1658 ;
+  local v1555=0 ;
   while true do
     if (v1555==1) then
       return true;
@@ -5479,7 +5479,7 @@ if (v1017 and (v1017>=v1019)) then
     if (v1555==0) then
       state.lastStatus=string.format("Bag full (%d/%d) -> Selling loot...",v1017,v1019);
       v116(v1019,v1017);
-      v1555=189 -188 ;
+      v1555=1 ;
     end
   end
 end
@@ -5506,7 +5506,7 @@ if ( #v1021==0) then
   state.shredPauseGlide=false;
   state.routeGlidePaused=false;
   if (state.activeMode=="Gun") then
-    v85("Gun",2399 -899 );
+    v85("Gun",1500 );
   end
   state.lastStatus=string.format("Flying & scanning for loot (Bag %d/%d | Coins %d/%d)...",v1017 or 0 ,v1019,v1016,v1014);
   return true;
@@ -5516,8 +5516,8 @@ if (state.activeMode=="Gun") then
 end
 state.shredPauseGlide=true;
 state.routeGlidePaused=true;
-local v1024=0 + 0 ;
-local v1025=0 + 0 ;
+local v1024=0 ;
+local v1025=0 ;
 local v1026=nil;
 local v1027=RunService.RenderStepped:Connect(function() if not v1026 then
   return;
@@ -5545,13 +5545,13 @@ for v1426,v1427 in ipairs(v1021) do
     break;
   end
   if (v1427.item and (v1427.item.Parent==v1020)) then
-    local v1796=v1427.pos + Vector3.new(1977 -1977 ,3 + 0 ,0 -0 ) ;
+    local v1796=v1427.pos + Vector3.new(0 ,3 ,0 ) ;
     state.goldHoldPos=v1796;
     v1026=v1796;
     state.lastStatus=string.format("Looting %s ($%d) | Coins: %d/%d",tostring(v1427.item.Name),v1427.val,v1016 + v1024 ,v1014);
     task.wait(0.18000000000006366);
     local v1799=false;
-    for v1956=1,3 -1 do
+    for v1956=1,2 do
       if (v1427.item.Parent~=v1020) then
         v1799=true;
         break;
@@ -5559,7 +5559,7 @@ for v1426,v1427 in ipairs(v1021) do
       if (KnitServices.CarryInventoryService and KnitServices.CarryInventoryService.Pickup) then
         local v2200,v2201=v101(function() return KnitServices.CarryInventoryService:Pickup(v1427.item):await();
       end
-      ,2 -0 );
+      ,2 );
       v1799=v2200 and (v2201~=false) ;
     end
     if not v1799 then
@@ -5597,7 +5597,7 @@ if (((v1030 or 0)>0) and ((v1030>=(v1031 or v1019)) or ((v1016 + v1024)>=v1014))
     if (v1562==0) then
       state.lastStatus=string.format("Selling loot (%d items)...",v1030 or v1025 );
       v116(v1031 or v1019 ,v1030);
-      v1562=1 -0 ;
+      v1562=1 ;
     end
     if (v1562==2) then
       v42(false);
@@ -5607,7 +5607,7 @@ if (((v1030 or 0)>0) and ((v1030>=(v1031 or v1019)) or ((v1016 + v1024)>=v1014))
     if (1==v1562) then
       v1563=v25();
       if v1563 then
-        local v2285=0 + 0 ;
+        local v2285=0 ;
         while true do
           if (v2285==0) then
             v1563.Anchored=false;
@@ -5623,22 +5623,22 @@ end
 state.shredPauseGlide=false;
 state.routeGlidePaused=false;
 if (state.activeMode=="Gun") then
-  v85("Gun",2265 -765 );
+  v85("Gun",1500 );
 end
 return true;
 end
 ;
-v638.isShotgunItem=function(v1032) local v1033=1395 -1395 ;
+v638.isShotgunItem=function(v1032) local v1033=0 ;
 local v1034;
 local v1035;
 while true do
   if (v1033==0) then
     v1034=string.lower(tostring(v1032.Name or "" ));
     v1035=string.lower(tostring(v1032:GetAttribute("DisplayName") or "" ));
-    v1033=2 -1 ;
+    v1033=1 ;
   end
   if (v1033==1) then
-    return ((v1034=="shotgun") or (v1035=="shotgun")) and not v1034:find("ammo",1351 -1350 ,true) ;
+    return ((v1034=="shotgun") or (v1035=="shotgun")) and not v1034:find("ammo",1 ,true) ;
   end
 end
 end
@@ -5653,7 +5653,7 @@ while true do
     v1037=1;
   end
   if (v1037==1) then
-    return (v1038:find("shotgun",1,true) and v1038:find("ammo",2 -1 ,true)) or (v1039=="shotgun ammo") ;
+    return (v1038:find("shotgun",1,true) and v1038:find("ammo",1 ,true)) or (v1039=="shotgun ammo") ;
   end
 end
 end
@@ -5662,13 +5662,13 @@ v638.runLootSellStep=function() local v1040=v25();
 if not v1040 then
   return;
 end
-v85("LootSell",1194 + 306 );
+v85("LootSell",1500 );
 local v1041=v638.getCoins();
-local v1042=math.max(703 -203 ,tonumber(state.gunPrepTargetCoins) or 740 );
+local v1042=math.max(500 ,tonumber(state.gunPrepTargetCoins) or 740 );
 local v1043=math.clamp(tonumber(state.gunPrepAmmoBoxes) or 4 ,1,12);
 local v1044=v638.findShotgun();
 if state.autoPrepShotgun then
-  local v1564=262 -262 ;
+  local v1564=0 ;
   while true do
     if (v1564==0) then
       if ( not v1044 and (v1041>=500)) then
@@ -5676,11 +5676,11 @@ if state.autoPrepShotgun then
         while true do
           if (0==v2286) then
             if ((tick() -(state.lastShotgunBuyTry or 0))>=2) then
-              local v2493=1675 -1675 ;
+              local v2493=0 ;
               while true do
                 if (v2493==0) then
                   state.lastShotgunBuyTry=tick();
-                  v638.tryBuy(v638.isShotgunItem,1,"Shotgun",455 + 45 );
+                  v638.tryBuy(v638.isShotgunItem,1,"Shotgun",500 );
                   break;
                 end
               end
@@ -5699,20 +5699,20 @@ if state.autoPrepShotgun then
               if ((tick() -(state.lastShotgunBuyTry or 0))>=2) then
                 state.lastShotgunBuyTry=tick();
                 local v2517=math.max(1,math.ceil((v2288-v2287)/12 ));
-                v638.tryBuy(v638.isAmmoItem,v2517,"Shotgun Ammo",43 + 17 );
+                v638.tryBuy(v638.isAmmoItem,v2517,"Shotgun Ammo",60 );
               end
               return;
             end
           end
         elseif (v2287>=v2288) then
-          local v2470=0 -0 ;
+          local v2470=0 ;
           while true do
             if (v2470==0) then
               v89(string.format("Ready! Shotgun + %d Ammo (Coins: %d)",v2287,v638.getCoins()));
               if ObsidianLibrary then
                 ObsidianLibrary:Notify(string.format("Shotgun + %d Ammo ready! Start Boss Gun Quest now.",v2287),5);
               end
-              v2470=763 -762 ;
+              v2470=1 ;
             end
             if (v2470==1) then
               return;
@@ -5758,7 +5758,7 @@ if ( #v1049==0) then
   return;
 end
 state.shredPauseGlide=true;
-local v1051=0 + 0 ;
+local v1051=0 ;
 for v1432,v1433 in ipairs(v1049) do
   if ( not IsSessionActive() or (state.activeMode~="LootSell")) then
     break;
@@ -5768,7 +5768,7 @@ for v1432,v1433 in ipairs(v1049) do
     break;
   end
   if (v1433.item and (v1433.item.Parent==v1048)) then
-    local v1802=0 -0 ;
+    local v1802=0 ;
     local v1803;
     while true do
       if (v1802==1) then
@@ -5783,21 +5783,21 @@ for v1432,v1433 in ipairs(v1049) do
             break;
           end
           if (KnitServices.CarryInventoryService and KnitServices.CarryInventoryService.Pickup) then
-            local v2389=0 -0 ;
+            local v2389=0 ;
             local v2390;
             local v2391;
             while true do
               if (v2389==0) then
                 v2390,v2391=v101(function() return KnitServices.CarryInventoryService:Pickup(v1433.item):await();
               end
-              ,2 + 0 );
+              ,2 );
               v1803=v2390 and (v2391~=false) ;
               break;
             end
           end
         end
         if not v1803 then
-          pcall(function() local v2432=0 + 0 ;
+          pcall(function() local v2432=0 ;
           while true do
             if (v2432==0) then
               VirtualInputManager:SendKeyEvent(true,Enum.KeyCode.F,false,game);
@@ -5820,9 +5820,9 @@ for v1432,v1433 in ipairs(v1049) do
     break;
   end
   if (v1802==0) then
-    state.goldHoldPos=v1433.pos + Vector3.new(0,1.5 + 1 ,181 -181 ) ;
+    state.goldHoldPos=v1433.pos + Vector3.new(0,1.5 + 1 ,0 ) ;
     state.lastStatus=string.format("Looting %s ($%d) | Bag %d/%d",tostring(v1433.item.Name),v1433.val,v1434 or 0 ,v1435 or v1047 );
-    v1802=2 -1 ;
+    v1802=1 ;
   end
 end
 end
@@ -5831,7 +5831,7 @@ state.goldHoldPos=nil;
 state.shredPauseGlide=false;
 local v1053,v1054=v102();
 if (((v1053 or 0)>0) and ((v1053>=(v1054 or v1047)) or ((v1041 + v1051)>=v1042))) then
-  local v1570=0 -0 ;
+  local v1570=0 ;
   while true do
     if (v1570==0) then
       state.lastStatus=string.format("Flying to sell %d items...",v1053);
@@ -5853,11 +5853,11 @@ while true do
     if not v1056 then
       return false;
     end
-    v1055=1084 -1083 ;
+    v1055=1 ;
   end
   if (v1055==3) then
     if (state.gunAmmoReturnPos and (v1057>0)) then
-      local v2082=230 -230 ;
+      local v2082=0 ;
       local v2083;
       while true do
         if (v2082==4) then
@@ -5871,16 +5871,16 @@ while true do
         if (v2082==3) then
           v80(v2083);
           task.wait(0.35);
-          v2082=4 + 0 ;
+          v2082=4 ;
         end
         if (0==v2082) then
           v2083=state.gunAmmoReturnPos;
           state.gunAmmoReturnPos=nil;
-          v2082=1037 -1036 ;
+          v2082=1 ;
         end
         if (v2082==2) then
           LogEvent("GUN_PREP",string.format("Returning to saved room: (%.0f, %.0f, %.0f)",v2083.X,v2083.Y,v2083.Z));
-          v29(CFrame.new(v2083 + Vector3.new(0,4,0 + 0 ) ));
+          v29(CFrame.new(v2083 + Vector3.new(0,4,0 ) ));
           v2082=3;
         end
       end
@@ -5888,9 +5888,9 @@ while true do
     return false;
   end
   if (v1055==2) then
-    v1059=math.clamp(tonumber(state.gunPrepAmmoBoxes) or 4 ,4 -3 ,3 + 9 );
+    v1059=math.clamp(tonumber(state.gunPrepAmmoBoxes) or 4 ,1 ,12 );
     if ((v1057<=0) and (v1058>=60)) then
-      local v2084=589 -589 ;
+      local v2084=0 ;
       local v2085;
       while true do
         if (v2084==1) then
@@ -5905,7 +5905,7 @@ while true do
           if not state.gunAmmoReturnPos then
             local v2433=v25();
             if (v2433 and (state.inDungeonSession or state.enteredBossRoom or state.waveStarted or ( #v70(state.gunRange)>0))) then
-              local v2494=0 -0 ;
+              local v2494=0 ;
               while true do
                 if (v2494==0) then
                   state.gunAmmoReturnPos=v2433.Position;
@@ -5919,7 +5919,7 @@ while true do
         end
         if (v2084==2) then
           if not v2085 then
-            state.lastShotgunBuyTry=tick() + 4 + 4 ;
+            state.lastShotgunBuyTry=tick() + 8 ;
           end
           return v2085;
         end
@@ -5936,7 +5936,7 @@ end
 end
 ;
 end
-local function v117() local v650=0 + 0 ;
+local function v117() local v650=0 ;
 local v651;
 local v652;
 local v653;
@@ -5950,7 +5950,7 @@ while true do
     if v652 then
       for v2086,v2087 in ipairs(v652:GetChildren()) do
         if v115(v2087) then
-          local v2291=0 -0 ;
+          local v2291=0 ;
           local v2292;
           while true do
             if (v2291==0) then
@@ -5968,7 +5968,7 @@ while true do
   end
   );
   v654,v655=v102();
-  v650=5 -3 ;
+  v650=2 ;
 end
 if (v650==3) then
   state.shredPauseGlide=true;
@@ -5987,13 +5987,13 @@ if (v650==3) then
       while true do
         if (v2088==2) then
           v2089=false;
-          for v2392=315 -314 ,1 + 1 do
+          for v2392=1 ,2 do
             if (v1807.item.Parent~=v652) then
               v2089=true;
               break;
             end
             if (KnitServices.CarryInventoryService and KnitServices.CarryInventoryService.Pickup) then
-              local v2471=0 + 0 ;
+              local v2471=0 ;
               local v2472;
               local v2473;
               while true do
@@ -6030,12 +6030,12 @@ if (v650==3) then
           state.ignoredGold[v1807.item]=true;
         end
       else
-        local v2435=512 -512 ;
+        local v2435=0 ;
         while true do
           if (v2435==0) then
             state.pirateGoldPickedCount=(state.pirateGoldPickedCount or 0) + 1 ;
             state.lastStatus=string.format("Picked Gold: %s (%s/%s)",tostring(v1807.item.Name),tostring((v1808 or 0) + 1 ),tostring(v1810));
-            v2435=4 -3 ;
+            v2435=1 ;
           end
           if (v2435==1) then
             if ((tick() -state.lastAttackLog)>=3) then
@@ -6064,15 +6064,15 @@ if (v650==3) then
           if (v2436==1) then
             v651.Anchored=false;
             v651.AssemblyLinearVelocity=Vector3.zero;
-            v2436=1038 -1036 ;
+            v2436=2 ;
           end
         end
       end
       task.wait(0.15);
-      v2088=3 -1 ;
+      v2088=2 ;
     end
     if (v2088==0) then
-      state.goldHoldPos=v1807.pos + Vector3.new(0,1675 -1673 ,0 -0 ) ;
+      state.goldHoldPos=v1807.pos + Vector3.new(0,2 ,0 ) ;
       v651=v25();
       v2088=1;
     end
@@ -6095,7 +6095,7 @@ if (2==v650) then
     state.shredPauseGlide=false;
     local v1959=tonumber(state.goldSearchLaps) or 0 ;
     if ((v1959>0) and ((state.goldLapCount or 0)>=v1959)) then
-      local v2204=0 + 0 ;
+      local v2204=0 ;
       local v2205;
       while true do
         if (0==v2204) then
@@ -6106,7 +6106,7 @@ if (2==v650) then
               if (v2474==0) then
                 state.lastStatus="No Gold left -> Selling remaining bag...";
                 v116(v656,v654);
-                v2474=1 -0 ;
+                v2474=1 ;
               end
               if (v2474==1) then
                 task.wait(0.3);
@@ -6114,11 +6114,11 @@ if (2==v650) then
               end
             end
           end
-          v2204=1471 -1470 ;
+          v2204=1 ;
         end
         if (v2204==1) then
           if state.goldAutoReturnLobby then
-            local v2475=58 -58 ;
+            local v2475=0 ;
             while true do
               if (v2475==0) then
                 v89("Gold Laps Done -> Returning Lobby...");
@@ -6146,7 +6146,7 @@ if (v650==0) then
   if not v651 then
     return;
   end
-  v85("PirateGold",656 + 844 );
+  v85("PirateGold",1500 );
   v652=Workspace:FindFirstChild("Items");
   v650=1;
 end
@@ -6154,7 +6154,7 @@ end
 end
 local v118={"Coal","Copper","Gold","Diamond","Ruby","Emerald","HeartGem"};
 local v119={};
-local v120=1589 -1589 ;
+local v120=0 ;
 local function v121(v658) local v659=0;
 local v660;
 local v661;
@@ -6170,23 +6170,23 @@ while true do
   end
   if (v659==3) then
     v665=false;
-    if v663:find("coal",755 -754 ,true) then
+    if v663:find("coal",1 ,true) then
       v664="Coal";
-    elseif (v663:find("iron",1 -0 ,true) or v663:find("copper",1,true)) then
+    elseif (v663:find("iron",1 ,true) or v663:find("copper",1,true)) then
       v664="Copper";
     elseif v663:find("gold",1,true) then
       v664="Gold";
-    elseif v663:find("diamond",628 -627 ,true) then
+    elseif v663:find("diamond",1 ,true) then
       v664="Diamond";
       v665=true;
-    elseif v663:find("ruby",1 + 0 ,true) then
+    elseif v663:find("ruby",1 ,true) then
       v664="Ruby";
       v665=true;
     elseif v663:find("emerald",1,true) then
       v664="Emerald";
       v665=true;
-    elseif (v663:find("heartgem",1 -0 ,true) or v663:find("heart",1,true)) then
-      local v2535=0 + 0 ;
+    elseif (v663:find("heartgem",1 ,true) or v663:find("heart",1,true)) then
+      local v2535=0 ;
       while true do
         if (v2535==0) then
           v664="HeartGem";
@@ -6195,7 +6195,7 @@ while true do
         end
       end
     end
-    v659=4 + 0 ;
+    v659=4 ;
   end
   if (v659==4) then
     return v664,v665,v662;
@@ -6205,11 +6205,11 @@ while true do
       return nil,false,false;
     end
     v660=tostring(v658:GetAttribute("SessionOreType") or v658:GetAttribute("SessionOreModel") or v658:GetAttribute("Ore_Model") or v658.Name or "" );
-    v659=1 + 0 ;
+    v659=1 ;
   end
   if (v659==1) then
     v661=tostring(v658:GetAttribute("SessionOreModel") or v658:GetAttribute("Ore_Model") or v658.Name or "" );
-    v662=(string.lower(v661):find("wormnode",1 -0 ,true)~=nil) or (string.lower(v658.Name or "" ):find("worm",1 -0 ,true)~=nil) ;
+    v662=(string.lower(v661):find("wormnode",1 ,true)~=nil) or (string.lower(v658.Name or "" ):find("worm",1 ,true)~=nil) ;
     v659=2;
   end
 end
@@ -6227,7 +6227,7 @@ if (typeof(v668)=="number") then
 end
 return nil;
 end
-local function v123(v669) local v670=1785 -1785 ;
+local function v123(v669) local v670=0 ;
 local v671;
 local v672;
 while true do
@@ -6261,8 +6261,8 @@ end
 end
 local function v124(v673) local v674=os.clock();
 if (((v674-v120)<0.4) and ( #v119>0)) then
-  for v1573=4 -3 , #v119 do
-    local v1574=0 + 0 ;
+  for v1573=1 , #v119 do
+    local v1574=0 ;
     local v1575;
     while true do
       if (v1574==0) then
@@ -6291,12 +6291,12 @@ while true do
       return;
     end
     v1062=v1060:GetAttribute("SessionOreType");
-    v1061=133 -132 ;
+    v1061=1 ;
   end
   if (v1061==2) then
     v1065=string.lower(v1060.Name or "" );
-    v1066=(v1065:find("orenode_",446 -445 ,true)~=nil) or (v1065:find("wormnode_",1 + 0 ,true)~=nil) ;
-    v1061=2 + 1 ;
+    v1066=(v1065:find("orenode_",1 ,true)~=nil) or (v1065:find("wormnode_",1 ,true)~=nil) ;
+    v1061=3 ;
   end
   if (v1061==4) then
     table.insert(v119,v1060);
@@ -6308,12 +6308,12 @@ while true do
       return;
     end
     v675[v1060]=true;
-    v1061=4 + 0 ;
+    v1061=4 ;
   end
   if (v1061==1) then
     v1063=v1060:GetAttribute("SessionOreModel") or v1060:GetAttribute("Ore_Model") ;
     v1064=CollectionService:HasTag(v1060,"Ore");
-    v1061=3 -1 ;
+    v1061=2 ;
   end
 end
 end
@@ -6327,7 +6327,7 @@ if v677 then
   pcall(function() for v1812,v1813 in ipairs(v677:GetDescendants()) do
     if (v1813:IsA("Model") or v1813:IsA("BasePart")) then
       local v2091=string.lower(v1813.Name or "" );
-      if (v2091:find("orenode_",1,true) or v2091:find("wormnode_",1 + 0 ,true) or v2091:find("ore_node",2 -1 ,true) or (v1813:GetAttribute("SessionOreType")~=nil)) then
+      if (v2091:find("orenode_",1,true) or v2091:find("wormnode_",1 ,true) or v2091:find("ore_node",1 ,true) or (v1813:GetAttribute("SessionOreType")~=nil)) then
         v676(v1813);
       end
     end
@@ -6345,7 +6345,7 @@ pcall(function() for v1438,v1439 in ipairs(Workspace:GetChildren()) do
         while true do
           if (0==v2206) then
             v2207=string.lower(v1961.Name or "" );
-            if (v2207:find("orenode_",1,true) or v2207:find("wormnode_",354 -353 ,true) or v2207:find("ore_node",1 + 0 ,true) or (v1961:GetAttribute("SessionOreType")~=nil)) then
+            if (v2207:find("orenode_",1,true) or v2207:find("wormnode_",1 ,true) or v2207:find("ore_node",1 ,true) or (v1961:GetAttribute("SessionOreType")~=nil)) then
               v676(v1961);
             end
             break;
@@ -6393,7 +6393,7 @@ while true do
     if not v1069 then
       return;
     end
-    v1068=2 -1 ;
+    v1068=1 ;
   end
   if (v1068==1) then
     if (state.prospectorSkipDeathWorm and v1071) then
@@ -6409,12 +6409,12 @@ while true do
   end
   if (v1068==4) then
     if (v1074<v687) then
-      local v2092=1974 -1974 ;
+      local v2092=0 ;
       while true do
         if (0==v2092) then
           v687=v1074;
           v684=v1067;
-          v2092=308 -307 ;
+          v2092=1 ;
         end
         if (v2092==1) then
           v685=v1072;
@@ -6433,7 +6433,7 @@ while true do
     if ( not v1072 or (v1072.Y< -6000) or (v1072.Y>5000)) then
       return;
     end
-    v1068=7 -4 ;
+    v1068=3 ;
   end
   if (v1068==3) then
     v1073=(v1072-v680).Magnitude;
@@ -6441,7 +6441,7 @@ while true do
     if (v1070 and v681) then
       v1074=v1074-120 ;
     end
-    v1068=11 -7 ;
+    v1068=4 ;
   end
 end
 end
@@ -6459,7 +6459,7 @@ if (CollectionService:HasTag(v688,"Mineshaft") and v688:FindFirstChild("Gate_Min
 end
 return false;
 end
-local function v127(v689) local v690=949 -949 ;
+local function v127(v689) local v690=0 ;
 local v691;
 local v692;
 while true do
@@ -6468,14 +6468,14 @@ while true do
     if v691 then
       v692=v691:FindFirstChild("EntranceHitbox") or v691:FindFirstChild("EntranceHitbox",true) ;
     end
-    v690=1070 -1068 ;
+    v690=2 ;
   end
   if (v690==0) then
     if not v689 then
       return nil,nil;
     end
     v691=v689:FindFirstChild("Gate_Mineshaft") or v689:FindFirstChild("Gate_Cave") or v689:FindFirstChild("Gate_Mineshaft",true) or v689:FindFirstChild("Gate_Cave",true) or v689:FindFirstChild("Gate",true) ;
-    v690=1791 -1790 ;
+    v690=1 ;
   end
   if (2==v690) then
     if not v692 then
@@ -6509,7 +6509,7 @@ if (v1080 and (v1080.Y> -6000) and (v1080.Y<5000)) then
   local v1577;
   while true do
     if (v1576==0) then
-      v1577=Vector3.new(v1080.X-v695.X ,0 + 0 ,v1080.Z-v695.Z ).Magnitude;
+      v1577=Vector3.new(v1080.X-v695.X ,0 ,v1080.Z-v695.Z ).Magnitude;
       if ((v1577<=v696) and (v1577<v700)) then
         v700=v1577;
         v698=v1075;
@@ -6525,7 +6525,7 @@ pcall(function() for v1442,v1443 in ipairs(CollectionService:GetTagged("Mineshaf
 end
 end
 );
-pcall(function() local v1081=1810 -1810 ;
+pcall(function() local v1081=0 ;
 local v1082;
 while true do
   if (v1081==1) then
@@ -6554,7 +6554,7 @@ return v698,v699;
 end
 local function v129(v703,v704,v705) local v706=v38(v32);
 if not v706 then
-  local v1444=0 + 0 ;
+  local v1444=0 ;
   while true do
     if (v1444==1) then
       return false;
@@ -6562,7 +6562,7 @@ if not v706 then
     if (v1444==0) then
       state.goldHoldPos=nil;
       state.lastStatus="No Pickaxe found!";
-      v1444=1 -0 ;
+      v1444=1 ;
     end
   end
 end
@@ -6581,12 +6581,12 @@ state.goldHoldPos=v709;
 state.lastStatus="Mining " .. tostring(v705) .. "..." ;
 local v712=v25();
 if v712 then
-  local v1445=46 -46 ;
+  local v1445=0 ;
   while true do
     if (v1445==1) then
       v712.Anchored=false;
       v712.AssemblyLinearVelocity=Vector3.zero;
-      v1445=1992 -1990 ;
+      v1445=2 ;
     end
     if (v1445==2) then
       v712.AssemblyAngularVelocity=Vector3.zero;
@@ -6603,7 +6603,7 @@ end
 task.wait(0.08);
 local v713=nil;
 local v714=os.clock();
-local v715=os.clock() + 8 + 37 ;
+local v715=os.clock() + 45 ;
 local v716=false;
 while IsSessionActive() and (state.activeMode=="Prospector") and (os.clock()<v715) do
   if not v123(v703) then
@@ -6631,13 +6631,13 @@ if (v1084~=nil) then
     v713=v1084;
     v714=os.clock();
   elseif ((os.clock() -v714)>=6) then
-    state.skippedOres[v703]=tick() + 16 + 14 ;
+    state.skippedOres[v703]=tick() + 30 ;
     LogEvent("PROSPECTOR","Skipped stuck ore: " .. tostring(v705) );
     v716=true;
     break;
   end
 elseif ((os.clock() -v714)>=6) then
-  state.skippedOres[v703]=tick() + 14 + 16 ;
+  state.skippedOres[v703]=tick() + 30 ;
   LogEvent("PROSPECTOR","Skipped stuck ore (no HP): " .. tostring(v705) );
   v716=true;
   break;
@@ -6669,14 +6669,14 @@ local v724,v725=v127(v717);
 local v726=nil;
 local v727=(v724 and v724:IsA("BasePart") and v724) or (v725 and v725:IsA("BasePart") and v725) ;
 if v727 then
-  local v1452=258 -258 ;
+  local v1452=0 ;
   local v1453;
   local v1454;
   while true do
     if (v1452==0) then
       v1453=v727.CFrame.LookVector;
-      v1454=Vector3.new(v1453.X,257 -257 ,v1453.Z);
-      v1452=3 -2 ;
+      v1454=Vector3.new(v1453.X,0 ,v1453.Z);
+      v1452=1 ;
     end
     if (v1452==1) then
       if (v1454.Magnitude>0.049999999999954525) then
@@ -6690,7 +6690,7 @@ if not v726 then
   v726=v78();
 end
 local v728=state.flyHeight or 70 ;
-for v1085=0 + 0 ,1675 -1667 do
+for v1085=0 ,8 do
   if ( not IsSessionActive() or (state.activeMode~="Prospector")) then
     break;
   end
@@ -6707,7 +6707,7 @@ task.wait(0.060000000000002274);
 end
 v80(v718);
 task.wait(0.2);
-v120=280 -280 ;
+v120=0 ;
 local v729=0;
 while IsSessionActive() and (state.activeMode=="Prospector") and (v729<60) do
   local v1087=v58();
@@ -6721,12 +6721,12 @@ while IsSessionActive() and (state.activeMode=="Prospector") and (v729<60) do
   if not v129(v1088,v1089,v1090) then
     break;
   end
-  v729=v729 + 1 + 0 ;
+  v729=v729 + 1 ;
   v120=0;
   task.wait(0.03);
 end
 if state.visitedMinesUntil then
-  state.visitedMinesUntil[v717]=tick() + 46 + 44 ;
+  state.visitedMinesUntil[v717]=tick() + 90 ;
 end
 state.goldHoldPos=nil;
 if v719 then
@@ -6735,7 +6735,7 @@ end
 state.routeGlidePaused=false;
 LogEvent("PROSPECTOR",string.format("Left Mineshaft %s (mined %d ores)",tostring(v717.Name),v729));
 end
-local function v131() local v730=0 + 0 ;
+local function v131() local v730=0 ;
 local v731;
 local v732;
 local v733;
@@ -6745,17 +6745,17 @@ while true do
   if (v730==2) then
     v732=v58();
     v733,v734,v735=v125(v732);
-    v730=2 + 1 ;
+    v730=3 ;
   end
   if (0==v730) then
     v731=v25();
     if not v731 then
       return;
     end
-    v730=1 + 0 ;
+    v730=1 ;
   end
   if (v730==1) then
-    v85("Prospector",1790 -590 );
+    v85("Prospector",1200 );
     if state.prospectorJoinMines then
       local v1974=0;
       local v1975;
@@ -6764,7 +6764,7 @@ while true do
         if (v1974==0) then
           v1975,v1976=v128(3000);
           if (v1975 and v1976) then
-            local v2393=1986 -1986 ;
+            local v2393=0 ;
             while true do
               if (v2393==0) then
                 v130(v1975,v1976);
@@ -6780,7 +6780,7 @@ while true do
   end
   if (3==v730) then
     if ( not v733 or not v734) then
-      local v1977=0 + 0 ;
+      local v1977=0 ;
       local v1978;
       while true do
         if (v1977==2) then
@@ -6799,7 +6799,7 @@ while true do
         if state.prospectorFlyHunt then
           state.routeGlidePaused=false;
           state.lastStatus=string.format("Prospector: Gliding (Lap %d)...",state.prospectorLapCount or 0 );
-          v85("Prospector",1096 + 104 );
+          v85("Prospector",1200 );
         else
           local v2396=0;
           while true do
@@ -6810,19 +6810,19 @@ while true do
             end
           end
         end
-        v1977=3 + 0 ;
+        v1977=3 ;
       end
       if (v1977==0) then
         state.goldHoldPos=nil;
         state.underTargetPos=nil;
-        v1977=481 -480 ;
+        v1977=1 ;
       end
       if (v1977==1) then
         if state.wasUnderground then
           v88();
         end
         v1978=tonumber(state.prospectorLaps) or 0 ;
-        v1977=1 + 1 ;
+        v1977=2 ;
       end
       if (v1977==3) then
         return;
@@ -6830,7 +6830,7 @@ while true do
     end
   end
   v129(v733,v734,v735);
-  v730=865 -861 ;
+  v730=4 ;
 end
 if (v730==4) then
   state.goldHoldPos=nil;
@@ -6848,12 +6848,12 @@ state.routeGlidePaused=false;
 state.routeGlidePos=nil;
 state.routeGlideMode=nil;
 if ((state.activeMode~="Melee") and (state.activeMode~="Gun")) then
-  local v1457=1563 -1563 ;
+  local v1457=0 ;
   while true do
     if (v1457==0) then
       state.inDungeonSession=false;
       state.underTargetPos=nil;
-      v1457=1 + 0 ;
+      v1457=1 ;
     end
     if (v1457==1) then
       state.underLookAt=nil;
@@ -6869,7 +6869,7 @@ if not v1091 then
   return;
 end
 if ((state.underAttack or (state.activeMode=="PirateFlintlock")) and state.underTargetPos) then
-  local v1580=0 + 0 ;
+  local v1580=0 ;
   while true do
     if (v1580==2) then
       v1091.AssemblyLinearVelocity=Vector3.zero;
@@ -6887,7 +6887,7 @@ if ((state.underAttack or (state.activeMode=="PirateFlintlock")) and state.under
     if (v1580==0) then
       state.wasUnderground=true;
       v42(true);
-      v1580=1295 -1294 ;
+      v1580=1 ;
     end
     if (v1580==1) then
       v79(true);
@@ -6916,14 +6916,14 @@ while IsSessionActive() and (state.activeMode~="None") do
       if ((state.activeMode=="Melee") or (state.activeMode=="Gun")) then
         local v2349=v53();
         if ((state.activeMode=="Melee") and v2349.melee.active and (v2349.melee.cur>=v2349.melee.req)) then
-          local v2437=1918 -1918 ;
+          local v2437=0 ;
           while true do
             if (v2437==0) then
               v89("Melee Quest Complete!");
               if ObsidianLibrary then
-                ObsidianLibrary:Notify("Melee Quest Complete!",1 + 4 );
+                ObsidianLibrary:Notify("Melee Quest Complete!",5 );
               end
-              v2437=3 -2 ;
+              v2437=1 ;
             end
             if (v2437==1) then
               return;
@@ -6950,9 +6950,9 @@ while IsSessionActive() and (state.activeMode~="None") do
                 if (v2532==0) then
                   v89("Samurai Quest Complete!");
                   if ObsidianLibrary then
-                    ObsidianLibrary:Notify("Samurai Quest Complete!",114 -109 );
+                    ObsidianLibrary:Notify("Samurai Quest Complete!",5 );
                   end
-                  v2532=1922 -1921 ;
+                  v2532=1 ;
                 end
                 if (v2532==1) then
                   return;
@@ -6964,11 +6964,11 @@ while IsSessionActive() and (state.activeMode~="None") do
           if (v2438==0) then
             v2439=v54();
             v2440= not v2439.crits.active or (v2439.crits.cur>=v2439.crits.req) ;
-            v2438=1 + 0 ;
+            v2438=1 ;
           end
         end
       elseif (state.activeMode=="BountyHunter") then
-        local v2498=1351 -1351 ;
+        local v2498=0 ;
         local v2499;
         local v2500;
         local v2501;
@@ -6976,14 +6976,14 @@ while IsSessionActive() and (state.activeMode~="None") do
           if (v2498==1) then
             v2501= not v2499.crazy.active or (v2499.crazy.cur>=v2499.crazy.req) ;
             if ((v2499.bandit.active or v2499.crazy.active) and v2500 and v2501) then
-              local v2540=0 -0 ;
+              local v2540=0 ;
               while true do
                 if (v2540==0) then
                   v89("Bounty Hunter Quest Complete!");
                   if ObsidianLibrary then
                     ObsidianLibrary:Notify("Bounty Hunter Quest Complete!",5);
                   end
-                  v2540=1 + 0 ;
+                  v2540=1 ;
                 end
                 if (v2540==1) then
                   return;
@@ -6995,22 +6995,22 @@ while IsSessionActive() and (state.activeMode~="None") do
           if (v2498==0) then
             v2499=v55();
             v2500= not v2499.bandit.active or (v2499.bandit.cur>=v2499.bandit.req) ;
-            v2498=1 + 0 ;
+            v2498=1 ;
           end
         end
       elseif (state.activeMode=="Blacksmith") then
-        local v2519=0 + 0 ;
+        local v2519=0 ;
         local v2520;
         while true do
           if (v2519==0) then
             v2520=v56();
             if (v2520.hammer.active and (v2520.hammer.cur>=v2520.hammer.req)) then
-              local v2545=923 -923 ;
+              local v2545=0 ;
               while true do
                 if (v2545==0) then
                   v89("Blacksmith Hammer Quest Complete!");
                   if ObsidianLibrary then
-                    ObsidianLibrary:Notify("Blacksmith Hammer Quest Complete!",17 -12 );
+                    ObsidianLibrary:Notify("Blacksmith Hammer Quest Complete!",5 );
                   end
                   v2545=1;
                 end
@@ -7025,7 +7025,7 @@ while IsSessionActive() and (state.activeMode~="None") do
       elseif (state.activeMode=="PirateFlintlock") then
         local v2536=v57();
         if (v2536.flintlock.active and (v2536.flintlock.cur>=v2536.flintlock.req)) then
-          local v2541=0 -0 ;
+          local v2541=0 ;
           while true do
             if (v2541==1) then
               return;
@@ -7035,18 +7035,18 @@ while IsSessionActive() and (state.activeMode~="None") do
               if ObsidianLibrary then
                 ObsidianLibrary:Notify("Pirate Flintlock Quest Complete!",5);
               end
-              v2541=2 -1 ;
+              v2541=1 ;
             end
           end
         end
       elseif (state.activeMode=="PirateCutlass") then
-        local v2542=0 + 0 ;
+        local v2542=0 ;
         local v2543;
         while true do
           if (v2542==0) then
             v2543=v57();
             if (v2543.cutlass.active and (v2543.cutlass.cur>=v2543.cutlass.req)) then
-              local v2558=0 + 0 ;
+              local v2558=0 ;
               while true do
                 if (v2558==1) then
                   return;
@@ -7054,9 +7054,9 @@ while IsSessionActive() and (state.activeMode~="None") do
                 if (v2558==0) then
                   v89("Pirate Cutlass Quest Complete!");
                   if ObsidianLibrary then
-                    ObsidianLibrary:Notify("Pirate Cutlass Quest Complete!",1136 -1131 );
+                    ObsidianLibrary:Notify("Pirate Cutlass Quest Complete!",5 );
                   end
-                  v2558=1 + 0 ;
+                  v2558=1 ;
                 end
               end
             end
@@ -7064,7 +7064,7 @@ while IsSessionActive() and (state.activeMode~="None") do
           end
         end
       elseif (state.activeMode=="PirateGold") then
-        local v2548=214 -214 ;
+        local v2548=0 ;
         local v2549;
         while true do
           if (v2548==0) then
@@ -7072,7 +7072,7 @@ while IsSessionActive() and (state.activeMode~="None") do
             if (v2549.gold.active and (v2549.gold.cur>=v2549.gold.req)) then
               v89("Pirate Sell Gold Quest Complete!");
               if ObsidianLibrary then
-                ObsidianLibrary:Notify("Pirate Sell Gold Quest Complete!",4 + 1 );
+                ObsidianLibrary:Notify("Pirate Sell Gold Quest Complete!",5 );
               end
               return;
             end
@@ -7084,14 +7084,14 @@ while IsSessionActive() and (state.activeMode~="None") do
         local v2554= not v2553.gems.active or (v2553.gems.cur>=v2553.gems.req) ;
         local v2555= not v2553.ores.active or (v2553.ores.cur>=v2553.ores.req) ;
         if ((v2553.gems.active or v2553.ores.active) and v2554 and v2555) then
-          local v2559=0 -0 ;
+          local v2559=0 ;
           while true do
             if (v2559==0) then
               v89("Prospector Quest Complete!");
               if ObsidianLibrary then
-                ObsidianLibrary:Notify("Prospector Quest Complete!",70 -65 );
+                ObsidianLibrary:Notify("Prospector Quest Complete!",5 );
               end
-              v2559=145 -144 ;
+              v2559=1 ;
             end
             if (v2559==1) then
               return;
@@ -7161,7 +7161,7 @@ while true do
   if (v743==1) then
     v745=v744("Library.lua");
     v746=v744("addons/ThemeManager.lua");
-    v743=4 -2 ;
+    v743=2 ;
   end
   if (v743==2) then
     v747=v744("addons/SaveManager.lua");
@@ -7188,7 +7188,7 @@ while true do
       if (v1821==0) then
         v1822=game:HttpGet(ObsidianBaseUrl .. v1820 ,true);
         v1823,v1824=loadstring(v1822,v1820);
-        v1821=749 -748 ;
+        v1821=1 ;
       end
     end
   end
@@ -7220,11 +7220,11 @@ local function v135() for v1092,v1093 in ipairs(CollectionService:GetTagged("Par
 end
 return nil;
 end
-local function v136(v752) local v753=0 -0 ;
+local function v136(v752) local v753=0 ;
 while true do
   if (v753==0) then
     if (v752 and (typeof(v752)=="table") and (typeof(v752.await)=="function")) then
-      local v1982=310 -310 ;
+      local v1982=0 ;
       local v1983;
       local v1984;
       while true do
@@ -7260,7 +7260,7 @@ end
 KnitServices.TeleportManagerService=v1095;
 end
 if not v1095 then
-  local v1582=1347 -1347 ;
+  local v1582=0 ;
   while true do
     if (v1582==0) then
       state.lastStatus="TeleportManagerService not ready";
@@ -7270,7 +7270,7 @@ if not v1095 then
 end
 local v1096=v135();
 if not v1096 then
-  local v1583=538 -538 ;
+  local v1583=0 ;
   while true do
     if (v1583==0) then
       state.lastStatus="Waiting for empty PartyZone...";
@@ -7283,7 +7283,7 @@ pcall(function() v1097=v1094.GetController("PartyCreateController");
 end
 );
 local v1098=false;
-for v1459=969 -968 ,5 do
+for v1459=1 ,5 do
   local v1460=v25();
   if not v1460 then
     break;
@@ -7293,7 +7293,7 @@ for v1459=969 -968 ,5 do
   end
   local v1461=(v1096:IsA("BasePart") and v1096.CFrame) or v1096:GetPivot() ;
   local v1462=(v1096:IsA("BasePart") and ((v1096.Size.Y * 0.5) + 2)) or 4 ;
-  v1460.CFrame=v1461 + Vector3.new(0,v1462,0 + 0 ) ;
+  v1460.CFrame=v1461 + Vector3.new(0,v1462,0 ) ;
   v1460.AssemblyLinearVelocity=Vector3.zero;
   v1460.AssemblyAngularVelocity=Vector3.zero;
   task.wait(0.20000000000004547);
@@ -7311,7 +7311,7 @@ if (v1467>1) then
 end
 end
 if ( not v1098 or (v1097 and v1097.Zone and (v1097.Zone~=v1096))) then
-  local v1584=0 + 0 ;
+  local v1584=0 ;
   while true do
     if (v1584==0) then
       if (v1097 and v1097.Zone and (v1097.Zone~=v1096)) then
@@ -7334,9 +7334,9 @@ end
 return false;
 end
 local v1099=((state.lobbyMode=="Ranked") and "Ranked") or "Unranked" ;
-local v1100=math.clamp(math.floor(tonumber(state.lobbyPartySize) or 1 ),1,21 -13 );
+local v1100=math.clamp(math.floor(tonumber(state.lobbyPartySize) or 1 ),1,8 );
 if (v1097 and (v1097.Zone==v1096) and v1097.CreateUI and v1097.CreateUI.MapSelect) then
-  local v1585=0 + 0 ;
+  local v1585=0 ;
   local v1586;
   while true do
     if (0==v1585) then
@@ -7344,7 +7344,7 @@ if (v1097 and (v1097.Zone==v1096) and v1097.CreateUI and v1097.CreateUI.MapSelec
     end
     );
     v1586=v1097.CreateUI.MapSelect:FindFirstChild(v1099);
-    v1585=474 -473 ;
+    v1585=1 ;
   end
   if (v1585==1) then
     if v1586 then
@@ -7395,13 +7395,13 @@ local v771=v769:AddLabel("Status: Idle");
 v769:AddToggle("AutoSkipCutscene",{Text="Auto Skip Cutscene",Default=true,Callback=function(v1102) state.autoSkipCutscene=v1102;
 end
 });
-v768:AddDropdown("LobbyMode",{Values={"Unranked","Ranked"},Default=4 -3 ,Multi=false,Text="Mode",Callback=function(v1104) state.lobbyMode=((v1104=="Ranked") and "Ranked") or "Unranked" ;
+v768:AddDropdown("LobbyMode",{Values={"Unranked","Ranked"},Default=1 ,Multi=false,Text="Mode",Callback=function(v1104) state.lobbyMode=((v1104=="Ranked") and "Ranked") or "Unranked" ;
 end
 });
-v768:AddSlider("LobbyPartySize",{Text="Party Size",Default=1 -0 ,Min=1 + 0 ,Max=8,Rounding=0 -0 ,Callback=function(v1106) state.lobbyPartySize=math.clamp(math.floor(tonumber(v1106) or 1 ),1,8);
+v768:AddSlider("LobbyPartySize",{Text="Party Size",Default=1 ,Min=1 ,Max=8,Rounding=0 ,Callback=function(v1106) state.lobbyPartySize=math.clamp(math.floor(tonumber(v1106) or 1 ),1,8);
 end
 });
-v768:AddButton({Text="Join / Start Party",Func=function() task.spawn(function() local v1468=0 + 0 ;
+v768:AddButton({Text="Join / Start Party",Func=function() task.spawn(function() local v1468=0 ;
 local v1469;
 while true do
   if (v1468==0) then
@@ -7564,7 +7564,7 @@ if ((v1118~="LootSell") and state.lootSellToggle and state.lootSellToggle.Value)
 end
 end
 v826=v774:AddToggle("FarmBossMelee",{Text="Start Boss Melee Quest (Sword Only)",Default=false,Callback=function(v1119) if v1119 then
-  local v1589=1939 -1939 ;
+  local v1589=0 ;
   while true do
     if (v1589==1) then
       state.lastStatus="Starting Melee Quest...";
@@ -7583,7 +7583,7 @@ end
 v825();
 end
 });
-v774:AddSlider("MeleeRange",{Text="Melee Aura Range",Default=55,Min=1532 -1517 ,Max=1135 -1015 ,Rounding=0,Callback=function(v1120) state.auraRange=v1120;
+v774:AddSlider("MeleeRange",{Text="Melee Aura Range",Default=55,Min=15 ,Max=120 ,Rounding=0,Callback=function(v1120) state.auraRange=v1120;
 end
 });
 v827=v775:AddToggle("FarmBossGun",{Text="Start Boss Gun Quest (Guns Only)",Default=false,Callback=function(v1122) if v1122 then
@@ -7597,7 +7597,7 @@ v827=v775:AddToggle("FarmBossGun",{Text="Start Boss Gun Quest (Guns Only)",Defau
     if (v1590==0) then
       v836("Gun");
       state.activeMode="Gun";
-      v1590=1 + 0 ;
+      v1590=1 ;
     end
   end
 elseif (state.activeMode=="Gun") then
@@ -7612,11 +7612,11 @@ end
 );
 v51();
 v825();
-ObsidianLibrary:Notify((v1591 and "Selected Samurai!") or "Select Samurai failed (must be in Lobby)" ,5 -2 );
+ObsidianLibrary:Notify((v1591 and "Selected Samurai!") or "Select Samurai failed (must be in Lobby)" ,3 );
 end
 end
 });
-v778:AddButton({Text="Refresh Samurai Data",Func=function() local v1123=0 + 0 ;
+v778:AddButton({Text="Refresh Samurai Data",Func=function() local v1123=0 ;
 while true do
   if (v1123==0) then
     v51();
@@ -7652,7 +7652,7 @@ end
 );
 v51();
 v825();
-ObsidianLibrary:Notify((v1593 and "Selected Bounty Hunter!") or "Select failed (must be in Lobby)" ,4 -1 );
+ObsidianLibrary:Notify((v1593 and "Selected Bounty Hunter!") or "Select failed (must be in Lobby)" ,3 );
 end
 end
 });
@@ -7661,7 +7661,7 @@ v825();
 end
 });
 v829=v782:AddToggle("FarmBountyHunter",{Text="Start Bounty Hunter Farm",Default=false,Callback=function(v1125) if v1125 then
-  local v1594=0 -0 ;
+  local v1594=0 ;
   while true do
     if (1==v1594) then
       state.lastStatus="Starting Bounty Hunter Farm...";
@@ -7680,7 +7680,7 @@ end
 v825();
 end
 });
-v782:AddSlider("BountyRange",{Text="Bounty Aura Range",Default=110 -45 ,Min=9 + 6 ,Max=98 + 22 ,Rounding=1801 -1801 ,Callback=function(v1126) state.bountyRange=v1126;
+v782:AddSlider("BountyRange",{Text="Bounty Aura Range",Default=65 ,Min=15 ,Max=120 ,Rounding=0 ,Callback=function(v1126) state.bountyRange=v1126;
 end
 });
 v782:AddToggle("BountyFlyHunt",{Text="Fly-Hunt Along Tunnel",Default=true,Callback=function(v1128) state.bountyFlyHunt=v1128;
@@ -7701,12 +7701,12 @@ v825();
 end
 });
 v830=v785:AddToggle("FarmBlacksmith",{Text="Start Blacksmith Hammer Farm",Default=false,Callback=function(v1130) if v1130 then
-  local v1596=0 + 0 ;
+  local v1596=0 ;
   while true do
     if (v1596==0) then
       v836("Blacksmith");
       state.activeMode="Blacksmith";
-      v1596=1 + 0 ;
+      v1596=1 ;
     end
     if (v1596==1) then
       state.lastStatus="Starting Blacksmith Farm...";
@@ -7720,7 +7720,7 @@ end
 v825();
 end
 });
-v785:AddSlider("BlacksmithRange",{Text="Hammer Aura Range",Default=198 -133 ,Min=7 + 8 ,Max=424 -304 ,Rounding=0 -0 ,Callback=function(v1131) state.blacksmithRange=v1131;
+v785:AddSlider("BlacksmithRange",{Text="Hammer Aura Range",Default=65 ,Min=15 ,Max=120 ,Rounding=0 ,Callback=function(v1131) state.blacksmithRange=v1131;
 end
 });
 v785:AddToggle("BlacksmithFlyHunt",{Text="Fly-Hunt Along Tunnel",Default=true,Callback=function(v1133) state.blacksmithFlyHunt=v1133;
@@ -7795,10 +7795,10 @@ while true do
 end
 end
 });
-v788:AddSlider("PirateRange",{Text="Flintlock Aura Range",Default=38 + 47 ,Min=20,Max=707 -557 ,Rounding=0 + 0 ,Callback=function(v1146) state.pirateRange=v1146;
+v788:AddSlider("PirateRange",{Text="Flintlock Aura Range",Default=85 ,Min=20,Max=150 ,Rounding=0 ,Callback=function(v1146) state.pirateRange=v1146;
 end
 });
-v788:AddSlider("PirateShootInterval",{Text="Flintlock Fire Interval (s)",Default=1941.12 -1941 ,Min=0.05 -0 ,Max=1148.5 -1148 ,Rounding=2 -0 ,Callback=function(v1148) state.pirateShootInterval=v1148;
+v788:AddSlider("PirateShootInterval",{Text="Flintlock Fire Interval (s)",Default=1941.12 -1941 ,Min=0.05 -0 ,Max=1148.5 -1148 ,Rounding=2 ,Callback=function(v1148) state.pirateShootInterval=v1148;
 end
 });
 v788:AddToggle("PirateFlyHunt",{Text="Fly-Hunt Along Tunnel",Default=true,Callback=function(v1150) state.pirateFlyHunt=v1150;
@@ -7837,7 +7837,7 @@ end
 end
 });
 v833=v789:AddToggle("FarmPirateCutlass",{Text="Auto Cutlass Kills",Default=false,Callback=function(v1158) if v1158 then
-  local v1601=0 -0 ;
+  local v1601=0 ;
   while true do
     if (v1601==2) then
       v132();
@@ -7851,7 +7851,7 @@ v833=v789:AddToggle("FarmPirateCutlass",{Text="Auto Cutlass Kills",Default=false
     if (v1601==0) then
       v836("PirateCutlass");
       state.mobLapCount=0;
-      v1601=1 + 0 ;
+      v1601=1 ;
     end
   end
 elseif (state.activeMode=="PirateCutlass") then
@@ -7860,10 +7860,10 @@ end
 v825();
 end
 });
-v789:AddSlider("PirateCutlassRange",{Text="Cutlass Aura Range",Default=65,Min=9 + 6 ,Max=438 -318 ,Rounding=0,Callback=function(v1159) state.pirateCutlassRange=v1159;
+v789:AddSlider("PirateCutlassRange",{Text="Cutlass Aura Range",Default=65,Min=15 ,Max=120 ,Rounding=0,Callback=function(v1159) state.pirateCutlassRange=v1159;
 end
 });
-v789:AddSlider("PirateCutlassInterval",{Text="Cutlass Swing Interval (s)",Default=1522.1 -1522 ,Min=0.05 + 0 ,Max=0.5,Rounding=5 -3 ,Callback=function(v1161) state.pirateCutlassInterval=v1161;
+v789:AddSlider("PirateCutlassInterval",{Text="Cutlass Swing Interval (s)",Default=1522.1 -1522 ,Min=0.05 + 0 ,Max=0.5,Rounding=2 ,Callback=function(v1161) state.pirateCutlassInterval=v1161;
 end
 });
 v789:AddToggle("PirateCutlassFlyHunt",{Text="Fly-Hunt Along Tunnel",Default=true,Callback=function(v1163) state.pirateCutlassFlyHunt=v1163;
@@ -7872,7 +7872,7 @@ end
 v789:AddToggle("PirateCutlassSkipMoleMan",{Text="Skip MoleMan / Heavy Mobs",Default=true,Callback=function(v1165) state.pirateCutlassSkipMoleMan=v1165;
 end
 });
-v789:AddSlider("MobSearchLaps",{Text="Search Laps Before Lobby (0 = Unlimited)",Default=4 -2 ,Min=0 -0 ,Max=1269 -1259 ,Rounding=0 + 0 ,Callback=function(v1167) state.mobSearchLaps=math.floor(tonumber(v1167) or 0 );
+v789:AddSlider("MobSearchLaps",{Text="Search Laps Before Lobby (0 = Unlimited)",Default=2 ,Min=0 ,Max=10 ,Rounding=0 ,Callback=function(v1167) state.mobSearchLaps=math.floor(tonumber(v1167) or 0 );
 end
 });
 v789:AddToggle("MobAutoReturnLobby",{Text="Auto Return Lobby When No Mobs",Default=false,Callback=function(v1169) state.mobAutoReturnLobby=v1169;
@@ -7880,7 +7880,7 @@ end
 });
 v834=v790:AddToggle("FarmPirateGold",{Text="Auto Collect & Sell Gold Items",Default=false,Callback=function(v1171) if v1171 then
   v836("PirateGold");
-  state.goldLapCount=0 -0 ;
+  state.goldLapCount=0 ;
   state.goldHoldPos=nil;
   state.activeMode="PirateGold";
   state.lastStatus="Starting Pirate Gold Farm...";
@@ -7891,14 +7891,14 @@ end
 v825();
 end
 });
-v790:AddSlider("GoldSearchLaps",{Text="Gold Search Laps (0 = Unlimited)",Default=1 + 1 ,Min=0,Max=10,Rounding=697 -697 ,Callback=function(v1172) state.goldSearchLaps=math.floor(tonumber(v1172) or 0 );
+v790:AddSlider("GoldSearchLaps",{Text="Gold Search Laps (0 = Unlimited)",Default=2 ,Min=0,Max=10,Rounding=0 ,Callback=function(v1172) state.goldSearchLaps=math.floor(tonumber(v1172) or 0 );
 end
 });
 v790:AddToggle("GoldAutoReturnLobby",{Text="Auto Sell & Return Lobby After Laps",Default=false,Callback=function(v1174) state.goldAutoReturnLobby=v1174;
 end
 });
 v792:AddButton({Text="Equip Prospector (Lobby)",Func=function() if (KnitServices.ClassService and KnitServices.ClassService.EquipClass) then
-  local v1606=0 -0 ;
+  local v1606=0 ;
   local v1607;
   local v1608;
   while true do
@@ -7906,7 +7906,7 @@ v792:AddButton({Text="Equip Prospector (Lobby)",Func=function() if (KnitServices
       v1607,v1608=pcall(function() return KnitServices.ClassService:EquipClass("Prospector"):await();
     end
     );
-    ObsidianLibrary:Notify("Equip Prospector -> " .. tostring(v1607 and v1608 ) ,11 -8 );
+    ObsidianLibrary:Notify("Equip Prospector -> " .. tostring(v1607 and v1608 ) ,3 );
     v1606=1;
   end
   if (v1606==1) then
@@ -7918,7 +7918,7 @@ end
 end
 end
 });
-v792:AddButton({Text="Refresh Prospector Data",Func=function() local v1176=0 -0 ;
+v792:AddButton({Text="Refresh Prospector Data",Func=function() local v1176=0 ;
 while true do
   if (v1176==0) then
     v51();
@@ -7928,11 +7928,11 @@ while true do
 end
 end
 });
-v835=v793:AddToggle("FarmProspector",{Text="Auto Ores",Default=false,Callback=function(v1177) local v1178=566 -566 ;
+v835=v793:AddToggle("FarmProspector",{Text="Auto Ores",Default=false,Callback=function(v1177) local v1178=0 ;
 while true do
   if (v1178==0) then
     if v1177 then
-      local v2120=0 -0 ;
+      local v2120=0 ;
       while true do
         if (1==v2120) then
           state.goldHoldPos=nil;
@@ -7941,8 +7941,8 @@ while true do
         end
         if (v2120==0) then
           v836("Prospector");
-          state.prospectorLapCount=0 + 0 ;
-          v2120=1125 -1124 ;
+          state.prospectorLapCount=0 ;
+          v2120=1 ;
         end
         if (v2120==2) then
           state.lastStatus="Starting Prospector Ore Farm...";
@@ -7973,7 +7973,7 @@ v793:AddDropdown("ProspectorOreTypes",{Values=v118,Default=v838,Multi=true,Text=
 end
 end
 });
-v793:AddSlider("ProspectorLaps",{Text="Laps (0 = Unlimited)",Default=7 -5 ,Min=0,Max=831 -821 ,Rounding=0,Callback=function(v1180) state.prospectorLaps=math.floor(tonumber(v1180) or 0 );
+v793:AddSlider("ProspectorLaps",{Text="Laps (0 = Unlimited)",Default=2 ,Min=0,Max=10 ,Rounding=0,Callback=function(v1180) state.prospectorLaps=math.floor(tonumber(v1180) or 0 );
 end
 });
 v793:AddToggle("ProspectorAutoReturnLobby",{Text="Auto Return Lobby After Laps",Default=false,Callback=function(v1182) state.prospectorAutoReturnLobby=v1182;
@@ -7991,10 +7991,10 @@ end
 v793:AddToggle("ProspectorFlyHunt",{Text="Fly-Hunt Along Tunnel",Default=true,Callback=function(v1190) state.prospectorFlyHunt=v1190;
 end
 });
-v793:AddSlider("ProspectorUnderDepth",{Text="Mine Under Depth",Default=1770 -1761 ,Min=10 -6 ,Max=15,Rounding=0,Callback=function(v1192) state.prospectorUnderDepth=tonumber(v1192) or 9 ;
+v793:AddSlider("ProspectorUnderDepth",{Text="Mine Under Depth",Default=9 ,Min=4 ,Max=15,Rounding=0,Callback=function(v1192) state.prospectorUnderDepth=tonumber(v1192) or 9 ;
 end
 });
-v779:AddSlider("SamuraiRange",{Text="Samurai Aura Range",Default=64 + 1 ,Min=48 -33 ,Max=185 -65 ,Rounding=0,Callback=function(v1194) state.samuraiRange=v1194;
+v779:AddSlider("SamuraiRange",{Text="Samurai Aura Range",Default=65 ,Min=15 ,Max=120 ,Rounding=0,Callback=function(v1194) state.samuraiRange=v1194;
 end
 });
 v779:AddToggle("SamuraiFlyHunt",{Text="Fly-Hunt Enemies Along Tunnel",Default=true,Callback=function(v1196) state.samuraiFlyHunt=v1196;
@@ -8009,7 +8009,7 @@ end
 v779:AddToggle("DisableCorpseCollision",{Text="Disable Corpse Collision",Default=true,Callback=function(v1202) state.disableCorpseCollision=v1202;
 end
 });
-v775:AddSlider("GunRange",{Text="Gun Range",Default=346 -206 ,Min=40,Max=1829 -1529 ,Rounding=0 + 0 ,Callback=function(v1204) state.gunRange=v1204;
+v775:AddSlider("GunRange",{Text="Gun Range",Default=140 ,Min=40,Max=300 ,Rounding=0 ,Callback=function(v1204) state.gunRange=v1204;
 end
 });
 v775:AddToggle("GunHeadshot",{Text="Headshot Only",Default=true,Callback=function(v1206) state.headshotOnly=v1206;
@@ -8018,10 +8018,10 @@ end
 v775:AddToggle("GunAutoReload",{Text="Auto Reload",Default=true,Callback=function(v1208) state.autoReload=v1208;
 end
 });
-v775:AddSlider("BossHoverHeight",{Text="Boss Room Hover Height",Default=1186 -1166 ,Min=697 -685 ,Max=48 -8 ,Rounding=0,Callback=function(v1210) state.bossHoverHeight=v1210;
+v775:AddSlider("BossHoverHeight",{Text="Boss Room Hover Height",Default=20 ,Min=12 ,Max=40 ,Rounding=0,Callback=function(v1210) state.bossHoverHeight=v1210;
 end
 });
-state.lootSellToggle=state.LootPrepBox:AddToggle("AutoFlyLootSell",{Text="Auto Fly Loot & Sell (Farm Coins)",Default=false,Callback=function(v1212) local v1213=0 -0 ;
+state.lootSellToggle=state.LootPrepBox:AddToggle("AutoFlyLootSell",{Text="Auto Fly Loot & Sell (Farm Coins)",Default=false,Callback=function(v1212) local v1213=0 ;
 while true do
   if (v1213==0) then
     if v1212 then
@@ -8042,20 +8042,20 @@ end
 state.LootPrepBox:AddToggle("AutoPrepShotgun",{Text="Auto Buy Shotgun + Ammo When Ready",Default=true,Callback=function(v1214) state.autoPrepShotgun=v1214;
 end
 });
-state.LootPrepBox:AddSlider("GunPrepTargetCoins",{Text="Target Coins (Shotgun + Ammo)",Default=740,Min=251 + 249 ,Max=5998 -4498 ,Rounding=0,Callback=function(v1216) state.gunPrepTargetCoins=v1216;
+state.LootPrepBox:AddSlider("GunPrepTargetCoins",{Text="Target Coins (Shotgun + Ammo)",Default=740,Min=500 ,Max=1500 ,Rounding=0,Callback=function(v1216) state.gunPrepTargetCoins=v1216;
 end
 });
-state.LootPrepBox:AddSlider("GunPrepAmmoBoxes",{Text="Shotgun Ammo Boxes",Default=427 -423 ,Min=1,Max=12,Rounding=0 + 0 ,Callback=function(v1218) state.gunPrepAmmoBoxes=v1218;
+state.LootPrepBox:AddSlider("GunPrepAmmoBoxes",{Text="Shotgun Ammo Boxes",Default=4 ,Min=1,Max=12,Rounding=0 ,Callback=function(v1218) state.gunPrepAmmoBoxes=v1218;
 end
 });
 state.LootPrepBox:AddButton({Text="Buy Shotgun + Ammo Now",Func=function() task.spawn(function() local v1470=0;
 while true do
   if (v1470==0) then
     if ( not state.GunPrep.findShotgun() and (state.GunPrep.getCoins()>=500)) then
-      state.GunPrep.tryBuy(state.GunPrep.isShotgunItem,979 -978 ,"Shotgun",500);
+      state.GunPrep.tryBuy(state.GunPrep.isShotgunItem,1 ,"Shotgun",500);
     end
     if (state.GunPrep.getCoins()>=60) then
-      state.GunPrep.tryBuy(state.GunPrep.isAmmoItem,tonumber(state.gunPrepAmmoBoxes) or 4 ,"Shotgun Ammo",1830 -1770 );
+      state.GunPrep.tryBuy(state.GunPrep.isAmmoItem,tonumber(state.gunPrepAmmoBoxes) or 4 ,"Shotgun Ammo",60 );
     end
     break;
   end
@@ -8070,7 +8070,7 @@ end
 });
 v795:AddButton({Text="Reset Cleared Dungeons",Func=function() table.clear(state.completedDungeons);
 state.currentDungeonGate=nil;
-ObsidianLibrary:Notify("Cleared dungeons list reset",1906 -1904 );
+ObsidianLibrary:Notify("Cleared dungeons list reset",2 );
 end
 });
 v796:AddToggle("SkipStoneBoss",{Text="Skip Stone/Iron Boss (Mark & Leave)",Default=true,Callback=function(v1223) state.skipStoneBoss=v1223;
@@ -8079,10 +8079,10 @@ end
 v796:AddToggle("SkipHighHpMobs",{Text="Skip High-HP Mobs",Default=true,Callback=function(v1225) state.skipHighHpMobs=v1225;
 end
 });
-v796:AddSlider("MaxMobHp",{Text="Max Mob HP Limit",Default=565 + 35 ,Min=187 + 13 ,Max=5000,Rounding=0 + 0 ,Callback=function(v1227) state.maxMobHp=v1227;
+v796:AddSlider("MaxMobHp",{Text="Max Mob HP Limit",Default=600 ,Min=200 ,Max=5000,Rounding=0 ,Callback=function(v1227) state.maxMobHp=v1227;
 end
 });
-v796:AddToggle("UndergroundAttack",{Text="Underground Attack (Safe Dodge)",Default=true,Callback=function(v1229) local v1230=0 + 0 ;
+v796:AddToggle("UndergroundAttack",{Text="Underground Attack (Safe Dodge)",Default=true,Callback=function(v1229) local v1230=0 ;
 while true do
   if (v1230==0) then
     state.underAttack=v1229;
@@ -8096,7 +8096,7 @@ while true do
 end
 end
 });
-v796:AddSlider("UndergroundDepth",{Text="Underground Depth",Default=41 -27 ,Min=4 + 0 ,Max=1994 -1970 ,Rounding=0,Callback=function(v1231) state.underDepth=v1231;
+v796:AddSlider("UndergroundDepth",{Text="Underground Depth",Default=14 ,Min=4 ,Max=24 ,Rounding=0,Callback=function(v1231) state.underDepth=v1231;
 end
 });
 v796:AddToggle("BossPriority",{Text="Prioritize Boss Targets",Default=true,Callback=function(v1233) state.bossPriority=v1233;
@@ -8107,30 +8107,30 @@ end
 });
 v795:AddButton({Text="Teleport & Enter Nearest DungeonGate",Func=function() local v1237=v61();
 if not v1237 then
-  local v1611=0 -0 ;
+  local v1611=0 ;
   while true do
     if (v1611==0) then
-      ObsidianLibrary:Notify("No DungeonGate_* found in Workspace!",1 + 3 );
+      ObsidianLibrary:Notify("No DungeonGate_* found in Workspace!",4 );
       return;
     end
   end
 end
 local v1238=v28(v1237);
 if v1238 then
-  v29(CFrame.new(v1238 + Vector3.new(0,4,585 -585 ) ));
+  v29(CFrame.new(v1238 + Vector3.new(0,4,0 ) ));
   task.wait(0.25);
   local v1612=v64(v1237);
   if v1612 then
-    local v1986=0 + 0 ;
+    local v1986=0 ;
     while true do
       if (v1986==0) then
         v65(v1612);
-        ObsidianLibrary:Notify("Entered " .. v1237.Name ,1 + 2 );
+        ObsidianLibrary:Notify("Entered " .. v1237.Name ,3 );
         break;
       end
     end
   else
-    ObsidianLibrary:Notify("Teleported to " .. v1237.Name .. " (no Enter prompt)" ,892 -889 );
+    ObsidianLibrary:Notify("Teleported to " .. v1237.Name .. " (no Enter prompt)" ,3 );
   end
 end
 end
@@ -8160,7 +8160,7 @@ if v1241 then
       while true do
         if (v2299==0) then
           v2300=string.lower(v1833.Name);
-          if ((v2300:find("portal",1 -0 ,true) or v2300:find("exit",1,true) or v2300:find("tele",1,true) or v2300:find("gate",1624 -1623 ,true) or v2300:find("pad",1,true)) and ((v1833.Position-v1241).Magnitude<=150)) then
+          if ((v2300:find("portal",1 ,true) or v2300:find("exit",1,true) or v2300:find("tele",1,true) or v2300:find("gate",1 ,true) or v2300:find("pad",1,true)) and ((v1833.Position-v1241).Magnitude<=150)) then
             table.insert(v1239,string.format("[Part] %s (%.1f studs)",v1833:GetFullName(),(v1833.Position-v1241).Magnitude));
           end
           break;
@@ -8174,10 +8174,10 @@ print(v1242);
 if (typeof(setclipboard)=="function") then
   setclipboard(v1242);
 end
-ObsidianLibrary:Notify("Inspect copied (" .. #v1239 .. " lines)" ,1637 -1634 );
+ObsidianLibrary:Notify("Inspect copied (" .. #v1239 .. " lines)" ,3 );
 end
 });
-v798:AddToggle("LiveDebugLog",{Text="Live Debug Log (File + Memory)",Default=true,Callback=function(v1243) local v1244=940 -940 ;
+v798:AddToggle("LiveDebugLog",{Text="Live Debug Log (File + Memory)",Default=true,Callback=function(v1243) local v1244=0 ;
 while true do
   if (v1244==0) then
     state.debugLog=v1243;
@@ -8194,7 +8194,7 @@ end
 ObsidianLibrary:Notify("Copied " .. #state.logBuffer .. " log lines" ,3);
 end
 });
-v798:AddButton({Text="Clear Debug Log",Func=function() local v1246=289 -289 ;
+v798:AddButton({Text="Clear Debug Log",Func=function() local v1246=0 ;
 while true do
   if (v1246==0) then
     ClearDebugLog();
@@ -8210,7 +8210,7 @@ end
 end
 });
 if ThemeManager then
-  pcall(function() local v1615=0 + 0 ;
+  pcall(function() local v1615=0 ;
   while true do
     if (v1615==1) then
       ThemeManager:ApplyTheme("Mint");
@@ -8222,7 +8222,7 @@ if ThemeManager then
     if (v1615==0) then
       ThemeManager:SetFolder("SushiQuest");
       ThemeManager:ApplyToTab(v797);
-      v1615=1404 -1403 ;
+      v1615=1 ;
     end
   end
 end
@@ -8293,7 +8293,7 @@ end
 end
 end
 state.connections.cutsceneSkipper=task.spawn(function() while IsSessionActive() do
-  local v1475=0 -0 ;
+  local v1475=0 ;
   while true do
     if (v1475==0) then
       pcall(v840);
@@ -8310,14 +8310,14 @@ state.connections.uiRefresh=task.spawn(function() while IsSessionActive() do
 end
 end
 );
-_GENV.KLZE_QUEST_UNLOAD=function() local v1260=527 -527 ;
+_GENV.KLZE_QUEST_UNLOAD=function() local v1260=0 ;
 while true do
   if (v1260==0) then
     state.unloaded=true;
     for v1987 in pairs(state.connections) do
       CancelTrackedTask(v1987);
     end
-    v1260=2 -1 ;
+    v1260=1 ;
   end
   if (v1260==1) then
     pcall(function() if (ObsidianLibrary and (type(ObsidianLibrary.Unload)=="function")) then
@@ -8331,7 +8331,7 @@ end
 end
 ;
 v825();
-ObsidianLibrary:Notify("Sushi Quest v1.1 Loaded!",9 -5 );
+ObsidianLibrary:Notify("Sushi Quest v1.1 Loaded!",4 );
 print("[SushiQuest] UI Loaded | PlaceId=" .. tostring(game.PlaceId) );
 task.spawn(function() LoadGameServices();
 if (KnitServices.ClassService and KnitServices.ClassService.UpdateClasses and IsSessionActive()) then
@@ -8344,7 +8344,7 @@ if (KnitServices.ClassService and KnitServices.ClassService.UpdateClasses and Is
     local v2301=v55();
     LogEvent("QUEST",string.format("Bounty Lv%d | Bandit=%d/%d | Crazy=%d/%d",v2301.level,v2301.bandit.cur,v2301.bandit.req,v2301.crazy.cur,v2301.crazy.req));
   elseif (v1837.selected=="Blacksmith") then
-    local v2397=0 -0 ;
+    local v2397=0 ;
     local v2398;
     while true do
       if (v2397==0) then
